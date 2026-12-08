@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://khushalvardhanneeli.github.io/sitemap.xml

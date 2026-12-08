@@ -4,12 +4,19 @@ import { readFileSync } from 'node:fs'
 
 export default defineConfig({
   base: './',
-  plugins: [viteSingleFile(), {
+  plugins: [viteSingleFile({
+    overrideConfig: { build: {
+      assetsDir: '',
+      cssCodeSplit: false,
+      assetsInlineLimit: path => path.endsWith('.woff2'),
+    } },
+  }), {
     name: 'include-static-assets',
     transformIndexHtml(html) {
-      const siteUrl=process.env.PORTFOLIO_SITE_URL
-      const image=siteUrl?new URL('assets/social-preview.jpg',siteUrl.replace(/\/?$/,'/')).href:'./assets/social-preview.jpg'
-      return html.replace('PORTFOLIO_SOCIAL_IMAGE',image)
+      const siteUrl = new URL('./', process.env.PORTFOLIO_SITE_URL ?? 'https://khushalvardhanneeli.github.io/')
+      const image = new URL('assets/social-preview.jpg', siteUrl)
+      return html.replaceAll('PORTFOLIO_SOCIAL_IMAGE', image.href)
+        .replaceAll('PORTFOLIO_CANONICAL', siteUrl.href)
     },
     async generateBundle() {
       const result=await build({configFile:false,build:{write:false,lib:{
