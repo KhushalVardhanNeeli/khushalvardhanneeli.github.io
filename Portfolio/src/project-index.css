@@ -26,10 +26,20 @@ h2{margin:0;font-size:clamp(2.25rem,6vw,5rem);font-weight:780;line-height:.92;le
 .projects-intro{margin:18px 0 46px;max-width:60ch}
 .index-layout{--index-header:52px;display:grid;grid-template-columns:minmax(0,2.5fr) minmax(0,9.5fr);gap:3vw}
 .index-layout aside>.section-label{display:flex;align-items:center;min-height:var(--index-header);padding-bottom:13px}
-#filters{display:flex;flex-direction:column}
-#filters button{position:relative;color:var(--muted);min-height:38px;padding-inline-start:16px;text-align:left}
+#filters{--tag-row:38px;position:relative;display:flex;flex-direction:column}
+#filters::before{
+ content:"";position:absolute;inset:0 0 auto;height:var(--tag-row);pointer-events:none;
+ background:var(--accent);translate:0 calc(var(--selected-tag,0) * var(--tag-row));transform-origin:left;
+}
+[data-motion=on] #filters::before{
+ transition:translate 300ms cubic-bezier(.22,1,.36,1);
+}
+[data-motion=on] #filters.filter-intro::before{animation:filter-wipe 300ms cubic-bezier(.22,1,.36,1) both}
+@keyframes filter-wipe{from{scale:0 1}to{scale:1}}
+#filters button{position:relative;color:var(--muted);height:var(--tag-row);padding-inline-start:16px;text-align:left}
 #views button[aria-pressed=true]{color:var(--text)}
-#filters button:is([aria-pressed=true],:hover,:focus-visible){color:var(--hover)}
+#filters button:not([aria-pressed=true]):hover::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--accent)}
+#filters button:focus-visible{z-index:1;outline:2px solid var(--text);outline-offset:2px}
 #filters button[aria-pressed=true]::before{content:'';position:absolute;inset-inline-start:4px;top:50%;transform:translateY(-50%);width:7px;height:7px;background:currentColor}
 .index-body{min-width:0}
 .index-tools{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--rule);padding-bottom:13px;gap:10px;min-height:var(--index-header)}

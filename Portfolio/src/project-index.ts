@@ -147,12 +147,22 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
       }
     }
     byId('project-count').textContent=count+' / '+projects.length+' projects'
-    filters.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===selected)))
+    filters.querySelectorAll('button').forEach((button,index)=>{
+      const active=button.textContent===selected
+      button.setAttribute('aria-pressed',String(active))
+      if(active) filters.style.setProperty('--selected-tag',String(index))
+    })
     byId('views').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.textContent!.toLowerCase()===view)))
   }
   for(const tag of ['All',...new Set(projects.flatMap(p=>p.tags))]){
     const b=document.createElement('button');b.textContent=tag;b.onclick=()=>{if(tag!==selected)change(tag,view)}
     filters.append(b)
+  }
+  if(enabled()){
+    filters.classList.add('filter-intro')
+    const finishIntro=()=>filters.classList.remove('filter-intro')
+    filters.addEventListener('animationend',finishIntro,{once:true})
+    filters.addEventListener('animationcancel',finishIntro,{once:true})
   }
   byId('views').querySelectorAll('button').forEach(b=>b.onclick=()=>{
     const next=b.textContent!.toLowerCase();if(next!==view)change(selected,next)
