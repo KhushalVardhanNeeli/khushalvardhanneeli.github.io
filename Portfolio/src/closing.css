@@ -79,29 +79,32 @@
   .contact-links a{min-height:52px}
 }
 
-.about-timeline{list-style:none;margin:36px 0 0;padding:0}
-.timeline-row{display:grid;grid-template-columns:minmax(145px,1fr) minmax(0,2.2fr);gap:8px 20px;padding:17px 0;border-top:1px solid var(--rule)}
-.timeline-row:last-child{border-bottom:1px solid var(--rule)}
-.timeline-meta{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
-.timeline-meta span,.timeline-entry h3,.timeline-chips a{background-color:var(--backing-text,transparent)}
-.timeline-entry h3{margin:0;font-size:inherit;font-weight:inherit;width:fit-content}
-.timeline-entry p{margin-top:5px}
-.timeline-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.timeline-chips a{display:inline-flex;align-items:center;min-height:44px;padding:4px 8px;border:1px solid currentColor}
-.timeline-chips a:hover{background-color:var(--backing-hover,var(--canvas))}
-@media(max-width:550px){
-  .timeline-row{grid-template-columns:1fr}
-  .timeline-meta{flex-direction:row;justify-content:space-between}
-}
-
 .experience-content{position:relative}
-@media(min-width:801px){
-  .experience-section .timeline-row{grid-template-columns:minmax(150px,2fr) minmax(0,10fr);column-gap:clamp(20px,3vw,48px)}
-  .experience-section .timeline-entry{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);column-gap:clamp(20px,3vw,48px);align-items:start}
-  .experience-section .timeline-entry p{margin-top:0;max-width:none}
-  .experience-section .timeline-chips{grid-column:2}
+.experience-ledger{position:absolute;inset:0;pointer-events:none;opacity:.12;background-size:100% 48px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='48'%3E%3Cpath d='M0 47.5H160M24 42v6M80 42v6M136 42v6' fill='none' stroke='%23294682'/%3E%3C/svg%3E")}
+.experience-list{--route-x:4px;position:relative;list-style:none;margin:32px 0 0;padding:0}
+.experience-list::before{content:"";position:absolute;inset-block:24px;inset-inline-start:var(--route-x);width:1px;background:var(--rule);transform-origin:top}
+[data-motion=on] [data-entrance=waiting] .experience-list::before{transform:scaleY(0)}
+[data-motion=on] [data-entrance=playing] .experience-list::before{animation:experience-route 1.2s cubic-bezier(.22,1,.36,1) both}
+@keyframes experience-route{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.experience-row{position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:16px;padding-block:16px;border-top:1px solid var(--rule)}
+.experience-row:last-child{border-bottom:1px solid var(--rule)}
+.experience-row::before{content:"";position:absolute;inset-inline-start:0;inset-block-start:21px;width:9px;height:9px;background:var(--rule)}
+.experience-row[data-current]::before{background:var(--accent)}
+.experience-row:is(:hover,:focus-within)::after{content:"";position:absolute;inset-inline-start:-8px;inset-block:0;width:4px;background:var(--accent)}
+.timeline-meta{grid-column:1/3;display:flex;flex-direction:column;gap:4px;padding-inline-start:16px}
+.experience-role{grid-column:3/7}
+.experience-role h3{margin:0;font-size:clamp(1.5rem,2.6vw,2.5rem);font-weight:780;line-height:1;text-wrap:balance}
+.experience-role p{margin-top:4px}
+.experience-detail{grid-column:7/12}
+.experience-stack{color:var(--muted);margin-top:8px}
+.timeline-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.timeline-chips a{display:inline-flex;align-items:center;min-height:44px;padding:4px 8px;border:1px solid #3a5dae;color:var(--hover)}
+.timeline-chips a:is(:hover,:focus-visible){background:#3a5dae;color:#fff}
+@media(max-width:767px){
+  .experience-row{grid-template-columns:minmax(0,1fr);padding-inline-start:16px;row-gap:8px}
+  .timeline-meta,.experience-role,.experience-detail{grid-column:1}
+  .timeline-meta{padding-inline-start:0}
 }
-.experience-section .section-motion{inset:0;width:100%;height:100%;transform:none}
 @media(max-width:700px){
   nav{gap:5px}
   nav a{font-size:clamp(.8rem,3.7vw,1.125rem)}
@@ -120,3 +123,6 @@ nav a{white-space:nowrap}
   header{flex-wrap:wrap;row-gap:0}
   header nav{margin-left:auto}
 }
+
+@media(max-width:767px){nav a[href="#experience"]{display:none}}
+.timeline-chips a{opacity:var(--ink-hover,1)}
