@@ -41,3 +41,4 @@ Run `pnpm build` from `Portfolio/` to type-check the site and build `Portfolio/d
 `codex/portfolio-iterations` is where I'm trying the next round of changes. Each iteration gets a short entry here with what changed and what I checked.
 
 - **Dec 9, 2026.** Started this branch from the deployed `3eda44d` baseline. Documented the stack, the palette, and the local setup. Checked the README against the source and Pages workflow.
+- **Dec 9, 2026.** Made the scrollbar follow the top bar and gave the current number a black or white outline that tracks the backdrop. Added a small AI credit at the bottom of Contact. Tuned the dot fields, the Hazard Grid route, the Experience ledger, and the Contact frontier. Synced the hero scramble with the animation frame clock. Checked both themes at seven viewport sizes and sampled marker contrast across all five section transitions in both directions.

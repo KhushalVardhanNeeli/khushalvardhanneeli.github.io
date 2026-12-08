@@ -27,9 +27,11 @@ export function setupDots(canvas: HTMLCanvasElement, motionEnabled: () => boolea
 
   function draw(now: number) {
     frame = 0
-    const strips = sections.map(section => section.getBoundingClientRect())
-      .filter(bounds => bounds.top < height && bounds.bottom > 0)
-      .map(bounds => ({ top: Math.max(0, bounds.top), bottom: Math.min(height, bounds.bottom) }))
+    const strips = sections.map(section => {
+      const bounds = section.getBoundingClientRect()
+      const work = section.dataset.section === 'projects'
+      return { top: Math.max(0,bounds.top), bottom: Math.min(height,bounds.bottom), size: work ? 1 : 1.3 }
+    }).filter(strip => strip.top < strip.bottom)
     if (drawn) ctx.clearRect(0, 0, width, height)
     drawn = strips.length > 0
     if (!drawn) {
@@ -54,7 +56,7 @@ export function setupDots(canvas: HTMLCanvasElement, motionEnabled: () => boolea
     previous = now
     if (!moving) offsets.clear()
     const active = new Set<string>()
-    const reactive: { x: number; y: number; brightness: number }[] = []
+    const reactive: { x: number; y: number; size: number; brightness: number }[] = []
     const firstX = Math.floor((xScroll - origin) / spacing) * spacing + origin
     const firstY = Math.floor((yScroll - origin) / spacing) * spacing + origin
 
@@ -66,7 +68,8 @@ export function setupDots(canvas: HTMLCanvasElement, motionEnabled: () => boolea
     ctx.globalAlpha = .125
     ctx.beginPath()
     for (let y = firstY; y < yScroll + height + spacing; y += spacing) {
-      if (!strips.some(strip => y - yScroll >= strip.top && y - yScroll < strip.bottom)) continue
+      const strip = strips.find(strip => y - yScroll >= strip.top && y - yScroll < strip.bottom)
+      if (!strip) continue
       for (let x = firstX; x < xScroll + width + spacing; x += spacing) {
         const dx = target ? x - target.x : 0
         const dy = target ? y - target.y : 0
@@ -79,8 +82,8 @@ export function setupDots(canvas: HTMLCanvasElement, motionEnabled: () => boolea
           offsets.set(key, point)
         }
         if (!point) {
-          ctx.moveTo(x - xScroll + 1.3, y - yScroll)
-          ctx.arc(x - xScroll, y - yScroll, 1.3, 0, 2 * Math.PI)
+          ctx.moveTo(x - xScroll + strip.size, y - yScroll)
+          ctx.arc(x - xScroll, y - yScroll, strip.size, 0, 2 * Math.PI)
           continue
         }
 
@@ -101,7 +104,7 @@ export function setupDots(canvas: HTMLCanvasElement, motionEnabled: () => boolea
         const drawX = x + point.x - xScroll
         const drawY = y + point.y - yScroll
         if (!mouse || Math.hypot(drawX - mouse.x, drawY - mouse.y) >= clearance) {
-          reactive.push({ x: drawX, y: drawY, brightness: point.brightness })
+          reactive.push({ x: drawX, y: drawY, size: strip.size, brightness: point.brightness })
         }
       }
     }
@@ -109,7 +112,7 @@ export function setupDots(canvas: HTMLCanvasElement, motionEnabled: () => boolea
     for (const dot of reactive) {
       ctx.globalAlpha = .125 + dot.brightness
       ctx.beginPath()
-      ctx.arc(dot.x, dot.y, 1.3 + dot.brightness, 0, 2 * Math.PI)
+      ctx.arc(dot.x, dot.y, dot.size + dot.brightness, 0, 2 * Math.PI)
       ctx.fill()
     }
     ctx.restore()

@@ -52,7 +52,7 @@
   .about-education li{grid-template-columns:1fr;gap:2px}
 }
 
-.contact-section{display:grid;align-items:center}
+.contact-section{display:grid;grid-template-rows:1fr auto;align-items:center;row-gap:32px}
 .contact-layout{width:100%;align-items:end;row-gap:42px}
 .contact-main{grid-column:1/7;min-width:0}
 .contact-address{margin-top:clamp(24px,6vh,48px)}
@@ -74,6 +74,14 @@
 .contact-links li:first-child{border-top:1px solid var(--rule)}
 .contact-links a{display:flex;align-items:center;justify-content:space-between;min-height:58px;gap:12px}
 .contact-links a:hover{background:none}
+.contact-credit{
+  position:relative;
+  max-width:none;
+  padding-block-start:12px;
+  border-block-start:1px solid var(--rule);
+  text-transform:none;
+  letter-spacing:.04em;
+}
 
 @media(max-width:700px){
   .about-section,.experience-section,.contact-section{padding-block:96px 86px}
@@ -86,8 +94,13 @@
   .contact-links a{min-height:52px}
 }
 
+.contact-section{padding-block-end:calc(var(--footer-clearance) + 24px)}
+
 .experience-content{position:relative}
 .experience-ledger{position:absolute;inset:0;pointer-events:none;opacity:.12;background-size:100% 48px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='48'%3E%3Cpath d='M0 47.5H160M24 42v6M80 42v6M136 42v6' fill='none' stroke='%23294682'/%3E%3C/svg%3E")}
+[data-motion=on] [data-entrance=waiting] .experience-ledger{visibility:hidden}
+[data-motion=on] [data-entrance=playing] .experience-ledger{animation:experience-ledger-in 1.2s cubic-bezier(.22,1,.36,1) both}
+@keyframes experience-ledger-in{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
 .experience-list{--route-x:4px;--row-padding:clamp(24px,6vh,64px);--node-top:calc(var(--row-padding) + 5px);position:relative;list-style:none;margin:32px 0 0;padding:0}
 .experience-list::before{content:"";position:absolute;inset-block:calc(var(--node-top) + 4px) var(--row-padding);inset-inline-start:var(--route-x);width:1px;background:var(--rule);transform-origin:top}
 [data-motion=on] [data-entrance=waiting] .experience-list::before{transform:scaleY(0)}

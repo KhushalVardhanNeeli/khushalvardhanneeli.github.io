@@ -6,6 +6,7 @@ export function setupPageScrollbar(scrollTo:(target:number|HTMLElement, immediat
   const ui=track.parentElement!
   const thumb=track.querySelector<HTMLElement>('.page-scroll-thumb')!
   const markers=ui.querySelector<HTMLElement>('.page-scroll-markers')!
+  const header=document.querySelector('header')!
   const sections=[...document.querySelectorAll<HTMLElement>('[data-section]')]
   const names=['Hero','About','Experience','Featured','Work','Contact']
   const buttons=sections.map((section,index)=>{
@@ -19,6 +20,7 @@ export function setupPageScrollbar(scrollTo:(target:number|HTMLElement, immediat
     return button
   })
   let pageRange=0
+  let markerProgress:number[]=[]
   let thumbTravel=0
   let thumbSize=0
   let thumbTop=0
@@ -41,21 +43,14 @@ export function setupPageScrollbar(scrollTo:(target:number|HTMLElement, immediat
     })
   }
 
-  function measure(){
-    const viewport=root.clientHeight
-    const height=root.scrollHeight
-    pageRange=Math.max(0,height-viewport)
+  function layoutTrack(){
     const trackSize=track.clientHeight
-    thumbSize=Math.min(trackSize,Math.max(48,trackSize*viewport/height))
+    const viewport=root.clientHeight
+    thumbSize=Math.min(trackSize,Math.max(48,trackSize*viewport/(pageRange+viewport)))
     thumbTravel=trackSize-thumbSize
     thumb.style.height=thumbSize+'px'
     const markerGap=24
-    const positions=sections.map(section=>{
-      const margin=parseFloat(getComputedStyle(section).scrollMarginTop)||0
-    const top=section.getBoundingClientRect().top+scrollY-margin
-      const progress=pageRange?Math.min(1,Math.max(0,top/pageRange)):0
-      return 14+progress*Math.max(0,trackSize-28)
-    })
+    const positions=markerProgress.map(progress=>14+progress*Math.max(0,trackSize-28))
     for(let index=1;index<positions.length;index++){
       positions[index]=Math.max(positions[index],positions[index-1]+markerGap)
     }
@@ -66,6 +61,20 @@ export function setupPageScrollbar(scrollTo:(target:number|HTMLElement, immediat
       limit=position-markerGap
     }
     update()
+  }
+
+  function measurePage(){
+    pageRange=Math.max(0,root.scrollHeight-root.clientHeight)
+    markerProgress=sections.map(section=>{
+      const margin=parseFloat(getComputedStyle(section).scrollMarginTop)||0
+      const top=section.getBoundingClientRect().top+scrollY-margin
+      return pageRange?Math.min(1,Math.max(0,top/pageRange)):0
+    })
+    layoutTrack()
+  }
+
+  function measureHeader(){
+    ui.style.setProperty('--scrollbar-header',header.getBoundingClientRect().height+'px')
   }
 
   function seek(event:PointerEvent){
@@ -110,10 +119,13 @@ export function setupPageScrollbar(scrollTo:(target:number|HTMLElement, immediat
     clearTimeout(hideTimer)
     hideTimer=window.setTimeout(()=>{delete ui.dataset.scrolling},750)
   },{passive:true})
-  new ResizeObserver(measure).observe(document.querySelector('main')!)
+  new ResizeObserver(measurePage).observe(document.querySelector('main')!)
+  new ResizeObserver(measureHeader).observe(header)
+  new ResizeObserver(layoutTrack).observe(track)
   new MutationObserver(highlight).observe(root,{attributes:true,attributeFilter:['data-palette']})
-  window.addEventListener('resize',measure)
+  window.addEventListener('resize',measurePage)
+  measureHeader()
   root.dataset.scrollbarReady=''
-  measure()
+  measurePage()
   highlight()
 }

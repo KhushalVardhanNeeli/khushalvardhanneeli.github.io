@@ -35,7 +35,7 @@ function hazard(parent: SVGElement) {
   const grid = Array.from({ length: 11 }, (_, index) => index * 10)
     .map(offset => `M${offset} 0V100M0 ${offset}H100`).join('')
   line(parent, grid)
-  line(parent, 'M' + hazardRoute.map(([x,y]) => `${x} ${y}`).join('L'), 1.22)
+  line(parent, 'M' + hazardRoute.map(([x,y]) => `${x} ${y}`).join('L'), 1.22).setAttribute('data-route', '')
 }
 
 function evaluator(parent: SVGElement) {
@@ -131,7 +131,9 @@ export function setupMotifs(host: HTMLElement, enabled: () => boolean) {
       const length = Math.max(1, path.getTotalLength()) + 1
       gsap.set(path, { strokeDasharray: `${length} ${length}`, strokeDashoffset: length })
     }
-    timeline.to(paths, { strokeDashoffset: 0, duration: .88, stagger: { amount: .28 } }, 0)
+    const route = paths.find(path => path.hasAttribute('data-route'))
+    timeline.to(paths.filter(path => path !== route), { strokeDashoffset: 0, duration: .88, stagger: { amount: .28 } }, 0)
+    if (route) timeline.to(route, { strokeDashoffset: 0, duration: .79 }, .35)
     const tiles = motif.querySelectorAll('[data-reveal]')
     if (tiles.length) timeline.from(tiles, { opacity: 0, duration: .42, stagger: { amount: .51 } }, .06)
   }

@@ -118,6 +118,7 @@ export function setupSections(
     for (const key of ['canvas', 'surface', 'rule'] as const) root.style.setProperty('--' + key, cssColor(next[key]))
     const ink = readable(next.text, next.canvas, 4.55)
     root.style.setProperty('--text', cssColor(ink))
+    root.style.setProperty('--scrollbar-marker-ink', contrast(black, next.canvas) >= contrast(white, next.canvas) ? '#000' : '#fff')
     const inverse = next.canvas.map(channel => 255 - channel) as RGB
     const blendFooter = contrast(inverse, next.canvas) >= 4.55
     root.style.setProperty('--footer-blend', blendFooter ? 'difference' : 'normal')
