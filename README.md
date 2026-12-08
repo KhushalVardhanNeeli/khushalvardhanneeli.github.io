@@ -1,7 +1,43 @@
 # Khushal Vardhan Neeli
 
-A portfolio of engineering and mathematics projects, internships, and campus work. The site includes a playable Hazard Grid Pathfinding project.
+I'm a mechanical engineering and mathematics student at BITS Pilani, Hyderabad. This is where I put my projects and internship work. One of them is a pathfinding assignment that turned into something you can play. Pick **Play the grid** in Featured and try getting across the board.
 
-The site uses Vite, TypeScript, GSAP, Lenis, and Motion. From `Portfolio/`, run `pnpm install --frozen-lockfile` and `pnpm dev` for a local preview, or `pnpm build` to generate `dist/`.
+[Live portfolio](https://khushalvardhanneeli.github.io/)
 
-The GitHub Pages workflow builds the site and deploys that directory on pushes to `main`.
+## How it works
+
+- **Vite and TypeScript** build the static site. The site itself is plain TypeScript, HTML and CSS.
+- **GSAP**, **ScrollTrigger** and **SplitText** handle the section entrances and text reveals. **Lenis** handles smooth wheel scrolling, with GSAP's ticker keeping the two in sync.
+- **Motion** handles the small stuff I wanted to feel a bit springy, like the letters around the pointer and the Work index interactions.
+- **Canvas** draws the page-anchored dots and the quiet loops in About and Contact. The theme switch uses the browser's View Transitions API for the circular reveal and falls back to a short crossfade.
+
+The motion is optional. The site respects reduced motion, and there's an Animations switch on the page if you want to turn it off yourself.
+
+## The colors
+
+| Section | Backdrop |
+| --- | --- |
+| Hero | Warm cream `#F6F4EC` in light mode, obsidian `#0A0A0A` in dark mode |
+| About | Signal Orange `#FF4D00` |
+| Experience | Ice blue `#C1D7ED` |
+| Featured | Green `#0F7C3D` in light mode, deeper green `#0A5A2B` in dark mode |
+| Work | Obsidian `#0A0A0A` in both modes |
+| Contact | Cobalt `#3A5DAE` in light mode, deeper cobalt `#34539C` in dark mode |
+
+I wanted the colors to change as you scroll without a seam between sections. One fixed backdrop blends between section colors in OKLCH. The text keeps its own color, and the transition waits until the backdrop gives it enough contrast before fading it in. Orange shows up again on the Work filter and the current internship's route marker.
+
+## Run it locally
+
+```sh
+cd Portfolio
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Run `pnpm build` from `Portfolio/` to type-check the site and build `Portfolio/dist/`. GitHub Actions publishes that directory to GitHub Pages on pushes to `main`.
+
+## Iteration log
+
+`codex/portfolio-iterations` is where I'm trying the next round of changes. Each iteration gets a short entry here with what changed and what I checked.
+
+- **Dec 9, 2026.** Started this branch from the deployed `3eda44d` baseline. Documented the stack, the palette, and the local setup. Checked the README against the source and Pages workflow.
