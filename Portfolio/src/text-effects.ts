@@ -66,7 +66,9 @@ export function setupTextEffects(enabled: () => boolean) {
     slots.forEach(slot => delete slot.dataset.glyph)
   }
   function resolveName() {
-    const start = performance.now()
+    // Use the same frame clock as the requestAnimationFrame timestamps below.
+    const frameTime = document.timeline.currentTime
+    const start = typeof frameTime === 'number' ? frameTime : performance.now()
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789'
     let lastStep = -1
     function draw(now: number) {

@@ -98,6 +98,9 @@
 
 .experience-content{position:relative}
 .experience-ledger{position:absolute;inset:0;pointer-events:none;opacity:.12;background-size:100% 48px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='48'%3E%3Cpath d='M0 47.5H160M24 42v6M80 42v6M136 42v6' fill='none' stroke='%23294682'/%3E%3C/svg%3E")}
+[data-motion=on] [data-entrance=waiting] .experience-ledger{visibility:hidden}
+[data-motion=on] [data-entrance=playing] .experience-ledger{animation:experience-ledger-in 1.2s cubic-bezier(.22,1,.36,1) both}
+@keyframes experience-ledger-in{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
 .experience-list{--route-x:4px;--row-padding:clamp(24px,6vh,64px);--node-top:calc(var(--row-padding) + 5px);position:relative;list-style:none;margin:32px 0 0;padding:0}
 .experience-list::before{content:"";position:absolute;inset-block:calc(var(--node-top) + 4px) var(--row-padding);inset-inline-start:var(--route-x);width:1px;background:var(--rule);transform-origin:top}
 [data-motion=on] [data-entrance=waiting] .experience-list::before{transform:scaleY(0)}
