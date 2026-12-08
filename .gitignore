@@ -1,5 +1,6 @@
 /*
 !/.gitignore
+!/README.md
 !/.github/
 !/Portfolio/
 /Portfolio/node_modules/
@@ -8,3 +9,8 @@
 /Portfolio/tools/__pycache__/
 /Portfolio/assets/about-portrait.webp
 /Portfolio/tools/
+
+.env
+.env.*
+*.pem
+*.key

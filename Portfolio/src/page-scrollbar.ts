@@ -7,7 +7,7 @@ export function setupPageScrollbar(scrollTo:(target:number|HTMLElement, immediat
   const thumb=track.querySelector<HTMLElement>('.page-scroll-thumb')!
   const markers=ui.querySelector<HTMLElement>('.page-scroll-markers')!
   const sections=[...document.querySelectorAll<HTMLElement>('[data-section]')]
-  const names=['Hero','About','Experience','Featured','Projects','Contact']
+  const names=['Hero','About','Experience','Featured','Work','Contact']
   const buttons=sections.map((section,index)=>{
     const button=document.createElement('button')
     button.className='mono'

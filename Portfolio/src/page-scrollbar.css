@@ -43,12 +43,12 @@
   height:24px;
   transform:translateY(-50%);
   padding:0;
-  background:var(--canvas);
+  background:transparent;
   color:inherit;
 }
 .page-scroll-ui:is(:hover,:focus-within,[data-scrolling],[data-dragging]) .page-scroll-markers{opacity:1}
 .page-scroll-ui:is(:hover,:focus-within,[data-scrolling],[data-dragging]) .page-scroll-markers button{pointer-events:auto}
-.page-scroll-markers button:is(:hover,[aria-current=location]){background:var(--text);color:var(--canvas)}
+.page-scroll-markers button:is(:hover,[aria-current=location]){text-decoration:underline;text-underline-offset:4px}
 @media(min-width:701px){
   html[data-scrollbar-ready]{scrollbar-width:none}
   html[data-scrollbar-ready]::-webkit-scrollbar{display:none}
