@@ -97,10 +97,6 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
   projects.forEach((p,index)=>{
     const link=projectLink(p);link.className='project';link.dataset.id=p.id
     link.innerHTML='<span class="number mono">'+String(index+1).padStart(2,'0')+'</span><span class="project-title">'+p.title+'</span><span class="project-tags mono">'+p.tags.join(' / ')+'</span><span class="year mono">'+p.year+'</span>'
-    const description=document.createElement('span')
-    description.className='project-description'
-    description.textContent=p.sentence+' '+p.credit
-    link.append(description)
     const image=makeImage(p.thumbnail)
     link.append(image)
     function preview(){
