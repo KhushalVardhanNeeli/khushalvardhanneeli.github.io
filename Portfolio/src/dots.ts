@@ -4,6 +4,8 @@ type Displacement = Point & { vx: number; vy: number; brightness: number }
 const spacing = 20
 const origin = 10
 const radius = 142
+const radiusSquared = radius ** 2
+const ambientFrameInterval = 1000 / 30
 const clearance = 14
 
 export function setupDots(canvas: HTMLCanvasElement, motionEnabled: () => boolean) {
@@ -27,6 +29,13 @@ export function setupDots(canvas: HTMLCanvasElement, motionEnabled: () => boolea
 
   function draw(now: number) {
     frame = 0
+    const moving = motionEnabled()
+    const ambient = moving && coarse.matches
+    // The slow touch drift doesn't need to repaint at the display refresh rate.
+    if (ambient && previous && now - previous < ambientFrameInterval - .5) {
+      schedule()
+      return
+    }
     const strips = sections.map(section => {
       const bounds = section.getBoundingClientRect()
       const work = section.dataset.section === 'projects'
@@ -39,10 +48,8 @@ export function setupDots(canvas: HTMLCanvasElement, motionEnabled: () => boolea
       previous = 0
       return
     }
-    const moving = motionEnabled()
     const xScroll = window.scrollX
     const yScroll = window.scrollY
-    const ambient = moving && coarse.matches
     const cursor = pointer
     const mouse = moving && !ambient && cursor &&
       strips.some(strip => cursor.y >= strip.top && cursor.y < strip.bottom) ? cursor : undefined
@@ -73,8 +80,9 @@ export function setupDots(canvas: HTMLCanvasElement, motionEnabled: () => boolea
       for (let x = firstX; x < xScroll + width + spacing; x += spacing) {
         const dx = target ? x - target.x : 0
         const dy = target ? y - target.y : 0
-        const distance = target ? Math.hypot(dx, dy) : radius
-        const influence = Math.max(0, 1 - distance / radius)
+        const squared = target ? dx * dx + dy * dy : radiusSquared
+        const distance = squared < radiusSquared ? Math.sqrt(squared) : radius
+        const influence = 1 - distance / radius
         const key = x + ',' + y
         let point = offsets.get(key)
         if (influence && !point) {
