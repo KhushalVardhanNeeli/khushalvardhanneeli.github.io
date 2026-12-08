@@ -1,0 +1,187 @@
+import { animate } from 'motion'
+import { projects, type Project } from './projects'
+import type { FeaturedMotif } from './motifs'
+import './project-index.css'
+import {loadGame} from './load-game'
+
+const byId=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
+function makeImage(src:string,alt=''){
+  const image=new Image()
+  image.src=src; image.alt=alt; image.draggable=false
+  return image
+}
+export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMotif)=>void,setGameOpen:(open:boolean)=>void){
+  const catalog=byId('catalog'),filters=byId('filters'),detail=byId<HTMLDialogElement>('project-detail')
+  let selected='All',view='list'
+  const featured=projects.filter(project=>project.feature).sort((a,b)=>a.feature!.order-b.feature!.order)
+  let featuredIndex=0
+  let cleanup:(()=>void)|undefined
+  let opener:HTMLElement|null=null
+  async function open(project:Project,trigger:HTMLElement){
+    if(detail.open) return
+    opener=trigger
+    const body=byId('detail-body')
+    body.innerHTML='<h2 id="detail-title">'+project.title+'<span class="period">.</span></h2><p>'+project.sentence+'</p><p class="credit">'+project.credit+'</p>'
+    if(project.playable){
+      const host=document.createElement('div')
+      host.className='playable'
+      body.append(host)
+      detail.classList.add('game-overlay')
+      detail.setAttribute('aria-modal','true')
+      setGameOpen(true)
+    }else body.append(makeImage(project.thumbnail,project.caption))
+    const source=document.createElement('a')
+    source.href=project.repo;source.className='source-link';source.textContent='View repository ↗'
+    body.append(source)
+    detail.showModal();detail.scrollTop=0;byId('detail-close').focus()
+    if(project.playable){
+      const host=body.querySelector<HTMLElement>('.playable')!
+      try{
+        const mount=await loadGame()
+        if(detail.open && host.isConnected){
+          cleanup=mount(host)
+          host.querySelector<HTMLElement>('.play-board')!.focus({preventScroll:true})
+        }
+      }catch(error){detail.close();throw error}
+    }
+  }
+  detail.addEventListener('close',()=>{
+    cleanup?.();cleanup=undefined
+    if(detail.classList.contains('game-overlay')){
+      detail.classList.remove('game-overlay')
+      detail.removeAttribute('aria-modal')
+      byId('detail-body').replaceChildren()
+      setGameOpen(false)
+    }
+    opener?.focus({preventScroll:true})
+  })
+  detail.addEventListener('keydown',event=>{
+    if(event.key!=='Tab' || !detail.classList.contains('game-overlay')) return
+    const controls=detail.querySelectorAll<HTMLElement>('button,[tabindex="0"],a[href]')
+    const first=controls[0],last=controls[controls.length-1]
+    if(event.shiftKey && document.activeElement===first){event.preventDefault();last.focus()}
+    if(!event.shiftKey && document.activeElement===last){event.preventDefault();first.focus()}
+  })
+  byId('detail-close').onclick=()=>detail.close()
+  detail.addEventListener('click',e=>{if(e.target===detail){const r=detail.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)detail.close()}})
+  function projectLink(project:Project){
+    const link=document.createElement('a')
+    link.href=project.repo
+    return link
+  }
+  const section=byId('featured')
+  function showFeature(index:number){
+    featuredIndex=(index+featured.length)%featured.length
+    const project=featured[featuredIndex],media=project.feature!
+    const period=document.createElement('span')
+    period.className='period'
+    period.textContent='.'
+    byId('featured-title').replaceChildren(project.title.replaceAll('-','\u2011'),period)
+    byId('featured-description').textContent=project.sentence+' '+project.credit
+    byId('open-feature').textContent=project.playable?'Play the grid':'Explore project'
+    byId('open-feature').onclick=()=>open(project,byId('open-feature'))
+    section.querySelector('.frame-front')!.replaceChildren(makeImage(media.front,media.legend.split(' / ')[1]))
+    section.querySelector('.frame-back')!.replaceChildren(makeImage(media.back,media.legend.split(' / ')[0]))
+    section.querySelector('figcaption')!.textContent=media.legend
+    byId('feature-count').textContent=(featuredIndex+1)+' / '+featured.length
+    selectMotif(media.motif)
+  }
+  showFeature(0)
+  byId('feature-prev').onclick=()=>showFeature(featuredIndex-1)
+  byId('feature-next').onclick=()=>showFeature(featuredIndex+1)
+  const entries=new Map<Project,HTMLAnchorElement>()
+  let previewTimer=0
+  const stopPreview=()=>{clearInterval(previewTimer);for(const [p,link] of entries){
+    const image=link.querySelector('img')!;if(image.getAttribute('src')!==p.thumbnail)image.src=p.thumbnail
+  }}
+  projects.forEach((p,index)=>{
+    const link=projectLink(p);link.className='project';link.dataset.id=p.id
+    link.innerHTML='<span class="number mono">'+String(index+1).padStart(2,'0')+'</span><span class="project-title">'+p.title+'</span><span class="project-tags mono">'+p.tags.join(' / ')+'</span><span class="year mono">'+p.year+'</span>'
+    const description=document.createElement('span')
+    description.className='project-description'
+    description.textContent=p.sentence+' '+p.credit
+    link.append(description)
+    const image=makeImage(p.thumbnail)
+    link.append(image)
+    function preview(){
+      stopPreview()
+      if(p.alternate&&enabled()&&view==='list'){
+        let alternate=false
+        previewTimer=window.setInterval(()=>{alternate=!alternate;image.src=alternate?p.alternate!:p.thumbnail},650)
+      }
+    }
+    link.onpointerenter=preview;link.onfocus=preview;link.onpointerleave=stopPreview;link.onblur=()=>{delete link.dataset.chipFocus;stopPreview()}
+    entries.set(p,link);catalog.append(link)
+  })
+  const animations=new Set<ReturnType<typeof animate>>()
+  function cancelTransitions(){
+    for(const animation of animations)animation.cancel()
+    animations.clear()
+    catalog.querySelectorAll('.departing').forEach(el=>el.remove())
+  }
+  function change(nextTag:string,nextView:string){
+    if(view!==nextView) window.getSelection()?.removeAllRanges()
+    stopPreview();cancelTransitions()
+    const old=new Map<HTMLElement,DOMRect>()
+    const origin=catalog.getBoundingClientRect()
+    for(const el of entries.values())if(!el.hidden)old.set(el,el.getBoundingClientRect())
+    selected=nextTag;view=nextView;catalog.dataset.view=view
+    let count=0
+    for(const [p,link] of entries){
+      link.hidden=selected!=='All'&&!p.tags.includes(selected)
+      if(!link.hidden)count++
+    }
+    const transition={duration:.42,ease:[.22,1,.36,1] as [number,number,number,number]}
+    if(enabled()) for(const el of entries.values()){
+      const before=old.get(el)
+      if(el.hidden && before){
+        const ghost=el.cloneNode(true) as HTMLElement
+        ghost.hidden=false;ghost.inert=true;ghost.classList.add('departing')
+        Object.assign(ghost.style,{position:'absolute',top:(before.top-origin.top)+'px',left:(before.left-origin.left)+'px',width:before.width+'px',height:before.height+'px',pointerEvents:'none'})
+        catalog.append(ghost)
+        const exit=animate(ghost,{opacity:0},{duration:.15})
+        animations.add(exit);exit.then(()=>{ghost.remove();animations.delete(exit)})
+      }else if(!el.hidden){
+        const after=el.getBoundingClientRect()
+        const x=before?before.x-after.x:0,y=before?before.y-after.y:8
+        const enter=animate(el,{transform:['translate('+x+'px,'+y+'px)','none'],opacity:[before?1:0,1]},transition)
+        animations.add(enter);enter.then(()=>animations.delete(enter))
+      }
+    }
+    byId('project-count').textContent=count+' / '+projects.length+' projects'
+    filters.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===selected)))
+    byId('views').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.textContent!.toLowerCase()===view)))
+  }
+  for(const tag of ['All',...new Set(projects.flatMap(p=>p.tags))]){
+    const b=document.createElement('button');b.textContent=tag;b.onclick=()=>{if(tag!==selected)change(tag,view)}
+    filters.append(b)
+  }
+  byId('views').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    const next=b.textContent!.toLowerCase();if(next!==view)change(selected,next)
+  })
+  let highlighted:HTMLAnchorElement|undefined
+  let highlightTimer=0
+  for(const chip of document.querySelectorAll<HTMLAnchorElement>('[data-project-chip]')){
+    chip.addEventListener('click',event=>{
+      if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
+      const row=catalog.querySelector<HTMLAnchorElement>('[data-id="'+chip.dataset.projectChip+'"]')
+      if(!row)return
+      event.preventDefault()
+      if(selected!=='All'||view!=='list'){
+        change('All','list')
+        cancelTransitions()
+      }
+      clearTimeout(highlightTimer)
+      highlighted?.classList.remove('project-highlight')
+      highlighted=row
+      row.classList.add('project-highlight')
+      row.dataset.chipFocus=''
+      if(location.hash!=='#projects') history.pushState(null,'','#projects')
+      row.focus({preventScroll:true})
+      row.scrollIntoView({block:'center',behavior:'instant'})
+      highlightTimer=window.setTimeout(()=>row.classList.remove('project-highlight'),1600)
+    })
+  }
+  change('All','list')
+  return ()=>{if(!enabled()){stopPreview();cancelTransitions()}}
+}

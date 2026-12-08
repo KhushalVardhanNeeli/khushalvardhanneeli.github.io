@@ -1,0 +1,66 @@
+.page-scroll-ui{
+  display:none;
+  position:fixed;
+  inset:0 0 0 auto;
+  z-index:4;
+  color:var(--text);
+  pointer-events:none;
+}
+[data-scrollbar-ready] .page-scroll-ui{display:block}
+.page-progress{display:none}
+#page-scrollbar{
+  --track-size:6px;
+  position:absolute;
+  inset:0 0 0 auto;
+  width:18px;
+  pointer-events:auto;
+  touch-action:none;
+  cursor:pointer;
+}
+#page-scrollbar::before,.page-scroll-thumb{
+  position:absolute;
+  right:0;
+  width:var(--track-size);
+  background:currentColor;
+  pointer-events:none;
+}
+#page-scrollbar::before{content:"";inset-block:0;opacity:.22}
+.page-scroll-thumb{top:0;cursor:grab}
+.page-scroll-ui:is(:hover,[data-dragging]) #page-scrollbar{--track-size:10px}
+.page-scroll-ui[data-dragging] #page-scrollbar{cursor:grabbing}
+#page-scrollbar:focus-visible{outline-offset:-2px}
+.page-scroll-markers{
+  position:absolute;
+  inset:0 18px 0 auto;
+  width:32px;
+  opacity:0;
+}
+.page-scroll-markers button{
+  font-weight:500;
+  position:absolute;
+  right:0;
+  width:32px;
+  height:24px;
+  transform:translateY(-50%);
+  padding:0;
+  background:var(--canvas);
+  color:inherit;
+}
+.page-scroll-ui:is(:hover,:focus-within,[data-scrolling],[data-dragging]) .page-scroll-markers{opacity:1}
+.page-scroll-ui:is(:hover,:focus-within,[data-scrolling],[data-dragging]) .page-scroll-markers button{pointer-events:auto}
+.page-scroll-markers button:is(:hover,[aria-current=location]){background:var(--text);color:var(--canvas)}
+@media(min-width:701px){
+  html[data-scrollbar-ready]{scrollbar-width:none}
+  html[data-scrollbar-ready]::-webkit-scrollbar{display:none}
+}
+@media(max-width:700px){
+  #page-scrollbar,.page-scroll-markers{display:none}
+  .page-progress{
+    display:block;
+    width:2px;
+    height:100%;
+    background:currentColor;
+    transform:scaleY(var(--page-progress,0));
+    transform-origin:top;
+  }
+}

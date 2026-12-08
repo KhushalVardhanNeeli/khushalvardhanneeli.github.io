@@ -1,0 +1,10 @@
+/*
+!/.gitignore
+!/.github/
+!/Portfolio/
+/Portfolio/node_modules/
+/Portfolio/dist/
+/Portfolio/screenshots/
+/Portfolio/tools/__pycache__/
+/Portfolio/assets/about-portrait.webp
+/Portfolio/tools/
