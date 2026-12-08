@@ -1,12 +1,15 @@
 .page-scroll-ui{
   display:none;
   position:fixed;
-  inset:0 0 0 auto;
+  inset:var(--scrollbar-header,0px) 0 0 auto;
+  transition:top var(--header-slide);
   z-index:4;
   color:var(--text);
   pointer-events:none;
 }
 [data-scrollbar-ready] .page-scroll-ui{display:block}
+[data-header-hidden] .page-scroll-ui{top:0}
+:root:has(header :focus-visible) .page-scroll-ui{top:var(--scrollbar-header,0px);transition:none}
 .page-progress{display:none}
 #page-scrollbar{
   --track-size:6px;
@@ -34,6 +37,7 @@
   inset:0 18px 0 auto;
   width:32px;
   opacity:0;
+  color:var(--scrollbar-marker-ink,currentColor);
 }
 .page-scroll-markers button{
   font-weight:500;
@@ -43,12 +47,14 @@
   height:24px;
   transform:translateY(-50%);
   padding:0;
+  border:1px solid transparent;
   background:transparent;
   color:inherit;
 }
 .page-scroll-ui:is(:hover,:focus-within,[data-scrolling],[data-dragging]) .page-scroll-markers{opacity:1}
 .page-scroll-ui:is(:hover,:focus-within,[data-scrolling],[data-dragging]) .page-scroll-markers button{pointer-events:auto}
-.page-scroll-markers button:is(:hover,[aria-current=location]){text-decoration:underline;text-underline-offset:4px}
+.page-scroll-markers button:is(:hover,[aria-current=location]){border-color:currentColor}
+.page-scroll-markers button:focus-visible{outline-color:currentColor;outline-offset:-3px}
 @media(min-width:701px){
   html[data-scrollbar-ready]{scrollbar-width:none}
   html[data-scrollbar-ready]::-webkit-scrollbar{display:none}
