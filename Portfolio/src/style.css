@@ -122,7 +122,7 @@ footer :is(#motion,.location){font-size:10px;letter-spacing:.08em}
 body::before{background-color:var(--grain-tint,transparent);background-blend-mode:soft-light}
 [data-section]{color:var(--text);background:transparent}
 [data-section] :is(h1,h2,p){width:fit-content}
-[data-section] :is(h1,h2,h3,p,.section-number,#read-more,.feature-picker button,#feature-count,.project-title,.contact-address .email,.contact-links a,.timeline-meta,.timeline-chips,#views button[aria-pressed=true]){
+[data-section] :is(h1,h2,h3,p,.section-number,#read-more,.about-education strong,.about-education li>.mono,.feature-picker button,#feature-count,.project-title,.contact-address .email,.contact-links a,.timeline-meta,.timeline-chips,#views button[aria-pressed=true]){
   opacity:var(--ink-text,1)
 }
 [data-section] :is(.hero-education,.section-label,figcaption,.project-tags,.number,.year,.index-tools>.mono,#filters button,#views button:not([aria-pressed=true]),#views span,.experience-stack){
