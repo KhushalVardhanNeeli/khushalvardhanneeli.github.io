@@ -122,6 +122,10 @@ export function setupSections(
     const blendFooter = contrast(inverse, next.canvas) >= 4.55
     root.style.setProperty('--footer-blend', blendFooter ? 'difference' : 'normal')
     root.style.setProperty('--footer-ink', blendFooter ? '#fff' : cssColor(ink))
+    // Blending the canvas color over itself gives dark ink on saturated light sections.
+    const blendPhoneDark = !blendFooter && contrast(black, next.canvas) >= 4.55
+    root.style.setProperty('--phone-footer-blend', blendPhoneDark ? 'difference' : 'var(--footer-blend)')
+    root.style.setProperty('--phone-footer-ink', blendPhoneDark ? cssColor(next.canvas) : 'var(--footer-ink)')
     root.style.setProperty('--muted', cssColor(readable(next.muted, next.canvas, 4.5)))
     root.style.setProperty('--hover', cssColor(readable(next.hover, next.canvas, 4.55)))
     root.style.setProperty('--period', cssColor(readable(next.period, next.canvas, 4.55)))
