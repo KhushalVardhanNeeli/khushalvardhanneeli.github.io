@@ -51,6 +51,19 @@ function scrollPage(target:number|HTMLElement,immediate=false){
 }
 setupPageScrollbar(scrollPage)
 
+const phone = matchMedia('(max-width: 767px)')
+const content = element('home')
+const footer = document.querySelector('footer')!
+function clearPhoneControls(){
+  if (!phone.matches) return
+  const clearance = footer.getBoundingClientRect().top - content.getBoundingClientRect().top
+  content.style.setProperty('--phone-content-end', Math.max(0, clearance) + 'px')
+}
+// Keep the native scroll area while reserving the fixed labels' touch area.
+window.addEventListener('scroll', clearPhoneControls, { passive: true })
+window.addEventListener('resize', clearPhoneControls)
+clearPhoneControls()
+
 const readMore=element<HTMLButtonElement>('read-more')
 const bio=element('about-bio')
 const extraSentences=bio.querySelectorAll<HTMLElement>('.about-extra')
