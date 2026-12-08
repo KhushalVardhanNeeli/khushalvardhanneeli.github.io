@@ -1,7 +1,7 @@
 import { hazardRoute, hazardTerrain } from './hazard-board'
 
 type Point = readonly [number, number]
-type Frame = { elapsed: number; pointer: Point | undefined; still: boolean }
+type Frame = { elapsed: number; reveal: number; pointer: Point | undefined; still: boolean }
 type Paint = (context: CanvasRenderingContext2D, frame: Frame) => void
 
 const frameInterval = 1000 / 30
@@ -54,6 +54,13 @@ const frontierPoints = [
 const frontierPath = trace(frontierPoints)
 const frontierWalker = along(frontierPoints)
 const axes = trace([[10,10],[10,90],[94,90]])
+const axisTicks = new Path2D()
+for (let tick = 20; tick <= 90; tick += 10) {
+  axisTicks.moveTo(tick,89)
+  axisTicks.lineTo(tick,91)
+  axisTicks.moveTo(9,tick)
+  axisTicks.lineTo(11,tick)
+}
 const boardLines = new Path2D()
 for (let offset = 0; offset <= 100; offset += 10) {
   boardLines.moveTo(offset,0)
@@ -73,7 +80,12 @@ function dot(context: CanvasRenderingContext2D, [x,y]: Point, radius: number, op
   context.fill()
 }
 
-const paintGrid: Paint = (context, { elapsed, pointer, still }) => {
+const paintGrid: Paint = (context, { elapsed, reveal, pointer, still }) => {
+  if (reveal < 1) {
+    context.beginPath()
+    context.rect(0,0,100*reveal,100)
+    context.clip()
+  }
   hazardTerrain.forEach((row,y) => Array.from(row).forEach((terrain,x) => {
     const light = proximity(pointer,x*10+5,y*10+5,17)
     context.globalAlpha = (terrainOpacity[terrain] ?? 0) + .075 * light
@@ -87,15 +99,28 @@ const paintGrid: Paint = (context, { elapsed, pointer, still }) => {
   context.stroke(boardPath)
   const phase = elapsed % 20000 / 20000
   const opacity = still ? .32 : .37 * Math.min(1, phase/.045, (1-phase)/.06)
-  dot(context,boardWalker(still ? .22 : phase),.61,opacity)
+  const position = still ? .22 : phase
+  context.lineWidth = .34
+  context.globalAlpha = .22
+  for (const [x,y] of [hazardRoute[0], hazardRoute[hazardRoute.length-1]]) {
+    context.strokeRect(x-2,y-2,4,4)
+  }
+  if (!still) {
+    for (let trail = 3; trail > 0; trail--) {
+      dot(context,boardWalker(Math.max(0,position-trail*.012)),.42-trail*.065,opacity*(4-trail)/5)
+    }
+  }
+  dot(context,boardWalker(position),.61,opacity)
 }
 
-const paintFrontier: Paint = (context, { elapsed, pointer, still }) => {
+const paintFrontier: Paint = (context, { elapsed, reveal, pointer, still }) => {
   // The canvas has a shared opacity cap so overlapping marks stay readable under white text.
-  context.globalAlpha = .42
+  const curveReveal = Math.max(0,(reveal-.18)/.82)
+  context.globalAlpha = .42 * Math.min(1,reveal*2.5)
   context.lineWidth = .25
   context.stroke(axes)
-  context.globalAlpha = .7
+  context.stroke(axisTicks)
+  context.globalAlpha = .7 * curveReveal
   context.lineWidth = .62
   context.stroke(frontierPath)
   scatter.forEach(([x,y],index) => {
@@ -103,12 +128,23 @@ const paintFrontier: Paint = (context, { elapsed, pointer, still }) => {
     const driftY = still ? 0 : Math.cos(elapsed/5100+index*.9)*1.05
     const point: Point = [x+driftX,y+driftY]
     const bright = proximity(pointer,...point,15)
-    if (bright) dot(context,point,1.15+.55*bright,.34*bright)
-    dot(context,point,.44+.35*bright,.38+.45*bright)
+    const arrival = Math.max(0,Math.min(1,(reveal-.19-index*.025)*3))
+    if (bright) dot(context,point,1.15+.55*bright,.34*bright*arrival)
+    dot(context,point,.44+.35*bright,(.38+.45*bright)*arrival)
   })
   const phase = elapsed % 5400 / 5400
   const opacity = still ? .78 : .86 * Math.min(1, phase/.13, (1-phase)/.18)
-  dot(context,frontierWalker(still ? .44 : phase),.7,opacity)
+  const point = frontierWalker(still ? .44 : phase)
+  context.globalAlpha = .36 * opacity
+  context.lineWidth = .25
+  context.setLineDash([.75,1.1])
+  context.beginPath()
+  context.moveTo(point[0],90)
+  context.lineTo(...point)
+  context.lineTo(10,point[1])
+  context.stroke()
+  context.setLineDash([])
+  dot(context,point,.7,opacity)
 }
 
 function setupBackground(canvas: HTMLCanvasElement, draw: Paint, enabled: () => boolean, getPointer: () => Point | undefined) {
@@ -135,16 +171,11 @@ function setupBackground(canvas: HTMLCanvasElement, draw: Paint, enabled: () => 
     context.scale(width/100,height/100)
     context.fillStyle = context.strokeStyle = ink
     const reveal = still ? 1 : Math.min(revealTime/entranceDuration,1)
-    if (reveal < 1) {
-      context.beginPath()
-      context.rect(0,0,100*(1-(1-reveal)**2),100)
-      context.clip()
-    }
     const cursor = still ? undefined : getPointer()
     const pointer: Point | undefined = cursor && [
       (cursor[0]-rect.left)*100/rect.width, (cursor[1]-rect.top)*100/rect.height,
     ]
-    draw(context,{ elapsed, pointer, still })
+    draw(context,{ elapsed, reveal: 1-(1-reveal)**2, pointer, still })
     context.restore()
   }
 
@@ -154,7 +185,7 @@ function setupBackground(canvas: HTMLCanvasElement, draw: Paint, enabled: () => 
     const step = lastFrame === undefined ? frameInterval : now-lastFrame
     if (step >= frameInterval-.04) {
       const activeTime = lastFrame === undefined ? 0 : step
-      elapsed += activeTime
+      if (revealTime >= entranceDuration) elapsed += activeTime
       revealTime += activeTime
       paint(false)
       lastFrame = now
