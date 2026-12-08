@@ -126,7 +126,7 @@ document.querySelector('main')!.addEventListener('focusin',event=>{
   const focused=event.target as HTMLElement
   if(!focused.matches(':focus-visible'))return
   const bounds=focused.getBoundingClientRect()
-  const clearance=parseFloat(getComputedStyle(document.querySelector('.chrome-clearance')!,'::after').height)
+  const clearance=parseFloat(getComputedStyle(root).getPropertyValue('--footer-clearance'))
   if(bounds.bottom>innerHeight-clearance && bounds.top<innerHeight){
     focused.scrollIntoView({block:'center',behavior:'instant'})
   }
