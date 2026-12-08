@@ -108,6 +108,8 @@ nav{gap:clamp(6px,2.5vw,14px)}
 [data-copy-email]{flex-shrink:0}
 }
 @media(max-width:767px){
+:root{scroll-padding-bottom:64px}
+main{position:relative;z-index:2;clip-path:inset(0 0 max(0px,calc(100% - var(--phone-content-end,100%))) 0)}
 footer{bottom:10px;align-items:baseline;mix-blend-mode:var(--phone-footer-blend,difference);color:var(--phone-footer-ink,#fff)}
 footer :is(#motion,.location){font-size:10px;letter-spacing:.08em}
 .location{gap:6px;white-space:nowrap}
