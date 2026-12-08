@@ -24,17 +24,18 @@ h2{margin:0;font-size:clamp(2.25rem,6vw,5rem);font-weight:780;line-height:.92;le
 #projects{min-height:100svh;padding-bottom:135px}
 #projects .section-number{margin-bottom:16px}
 .projects-intro{margin:18px 0 46px;max-width:60ch}
-.index-layout{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
-#filters{display:flex;gap:8px;overflow-x:auto;padding:6px 3px;scrollbar-width:thin}
-#filters button{flex:none;border:1px solid var(--muted);border-radius:999px;padding:6px 14px;min-height:42px;color:var(--muted)}
+.index-layout{display:grid;grid-template-columns:minmax(0,2.5fr) minmax(0,9.5fr);gap:3vw}
+#filters{display:flex;flex-direction:column;margin-top:13px}
+#filters button{position:relative;color:var(--muted);min-height:38px;padding-inline-start:16px;text-align:left}
 #views button[aria-pressed=true]{color:var(--text)}
-#filters button:is([aria-pressed=true],:hover,:focus-visible){color:#0a0a0a;background:var(--accent);border-color:var(--accent)}
+#filters button:is([aria-pressed=true],:hover,:focus-visible){color:#0a0a0a;background:var(--accent)}
+#filters button[aria-pressed=true]::before{content:'';position:absolute;inset-inline-start:4px;top:50%;transform:translateY(-50%);width:7px;height:7px;background:currentColor}
 .index-body{min-width:0}
 .index-tools{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--rule);padding-bottom:13px;gap:10px}
 #views{white-space:nowrap;color:var(--muted)}
 #views button{min-height:38px;padding-inline:4px}
 #catalog{position:relative}
-.project{position:relative;display:grid;align-items:center;column-gap:14px;grid-template-columns:3ch minmax(150px,1.25fr) minmax(140px,1fr) 5ch;min-height:110px;border-bottom:1px solid var(--rule);padding:16px 12px;row-gap:4px;color:var(--text)}
+.project{position:relative;display:grid;align-items:center;column-gap:14px;grid-template-columns:3ch minmax(150px,1.25fr) minmax(140px,1fr) 5ch;min-height:80px;border-bottom:1px solid var(--rule);padding:9px 8px;color:var(--text)}
 .project[hidden]{display:none}
 .year{text-align:right}
 .project img{display:none;pointer-events:none}
@@ -134,13 +135,18 @@ dialog.game-overlay{
   object-fit:contain;background:var(--surface);border:1px solid var(--rule)
 }
 
-[data-view=list] .project-title{font-weight:780;line-height:1.15;text-wrap:balance}
-.project-description{grid-column:2/4;max-width:60ch;color:var(--muted);background:var(--backing-muted,transparent)}
-[data-view=grid] .project-description{display:none}
-#catalog .project:is(:hover,:focus-visible,.project-highlight) .project-description{color:inherit;background:transparent}
-@media(max-width:700px){
-  [data-view=list] .project{grid-template-columns:3ch minmax(0,1fr) 5ch;align-items:start;gap:8px}
+@media(max-width:1000px){
+  .index-layout{grid-template-columns:minmax(105px,25%) minmax(0,1fr);gap:16px}
+  [data-view=list] .project{grid-template-columns:2.5ch minmax(0,1fr) 5ch;gap:5px 8px}
   [data-view=list] .year{grid-column:3;grid-row:1}
-  .project-tags,.project-description{grid-column:2/-1}
-  .project-tags{grid-row:2}
+  [data-view=list] .project-tags{grid-column:2/-1;grid-row:2}
+}
+@media(max-width:530px){
+  .index-layout{grid-template-columns:minmax(108px,31%) minmax(0,1fr)}
+  .index-layout aside>.section-label{padding-inline-start:16px}
+  .index-tools{flex-wrap:wrap}
+  [data-view=list] .project{grid-template-columns:minmax(0,1fr) auto}
+  [data-view=list] .year{grid-column:2}
+  [data-view=list] .project-title{grid-column:1/-1;grid-row:2}
+  [data-view=list] .project-tags{grid-column:1/-1;grid-row:3}
 }
