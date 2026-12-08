@@ -134,7 +134,6 @@ export function setupSections(
     root.style.setProperty('--muted', cssColor(readable(next.muted, next.canvas, 4.5)))
     root.style.setProperty('--hover', cssColor(readable(next.hover, next.canvas, 4.55)))
     root.style.setProperty('--period', cssColor(readable(next.period, next.canvas, 4.55)))
-    root.style.setProperty('--chrome-border', cssColor(readable(next.rule, next.canvas, 3)))
     root.style.setProperty('--grain', String(next.grain))
     root.style.setProperty('--grain-tint', cssColor(next.rule))
     root.style.setProperty('--dots', cssColor(ink))
