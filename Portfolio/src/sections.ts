@@ -57,18 +57,6 @@ const contrast = (a:RGB,b:RGB) => {
   return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)
 }
 
-function backing(ink:RGB, behind:RGB){
-  if(contrast(ink,behind)>=4.55) return 'transparent'
-  const target=contrast(ink,black)>contrast(ink,white)?black:white
-  let low=0,high=1
-  for(let step=0;step<9;step++){
-    const mid=(low+high)/2
-    if(contrast(ink,blend(behind,target,mid))>=4.55) high=mid
-    else low=mid
-  }
-  return cssColor(blend(behind,target,high))
-}
-
 // Canvas resolves the browser's OKLCH interpolation into the same sRGB gamut used
 // for the contrast check and the dot renderer. Only a single pixel is read per frame.
 const colorContext=document.createElement('canvas').getContext('2d',{willReadFrequently:true})!
@@ -116,21 +104,24 @@ export function setupSections(
     return { ...colors, grain: Number(css.getPropertyValue('--' + family + '-grain')) }
   }
 
-  function paint(next: Palette) {
+  function paint(next: Palette, settled = true) {
     palette = next
-    for(const state of states){
-      const colors=guardPalettes.get(state.name) ?? readPalette(state.name)
-      guardPalettes.set(state.name,colors)
-      for(const role of ['text','muted','hover','period'] as const){
-        state.section.style.setProperty('--backing-'+role,backing(colors[role],next.canvas))
+    for (const state of states) {
+      const colors = guardPalettes.get(state.name) ?? readPalette(state.name)
+      guardPalettes.set(state.name, colors)
+      for (const role of ['text', 'muted', 'hover', 'period'] as const) {
+        const ratio = contrast(colors[role], next.canvas)
+        const opacity = settled ? Number(ratio >= 4.5) : Math.max(0, Math.min(1, (ratio - 3) / .75))
+        state.section.style.setProperty('--ink-' + role, String(opacity))
       }
-      const titleBacking=backing(colors.text,next.canvas)
-      const periodBase=titleBacking==='transparent'?next.canvas:rgb(titleBacking)
-      state.section.style.setProperty('--backing-period',backing(colors.period,periodBase))
     }
     for (const key of ['canvas', 'surface', 'rule'] as const) root.style.setProperty('--' + key, cssColor(next[key]))
     const ink = readable(next.text, next.canvas, 4.55)
     root.style.setProperty('--text', cssColor(ink))
+    const inverse = next.canvas.map(channel => 255 - channel) as RGB
+    const blendFooter = contrast(inverse, next.canvas) >= 4.55
+    root.style.setProperty('--footer-blend', blendFooter ? 'difference' : 'normal')
+    root.style.setProperty('--footer-ink', blendFooter ? '#fff' : cssColor(ink))
     root.style.setProperty('--muted', cssColor(readable(next.muted, next.canvas, 4.5)))
     root.style.setProperty('--hover', cssColor(readable(next.hover, next.canvas, 4.55)))
     root.style.setProperty('--period', cssColor(readable(next.period, next.canvas, 4.55)))
@@ -161,7 +152,7 @@ export function setupSections(
         colors.canvas=detour
           ? t<.5?interpolateCanvas(from.canvas,darker,t*2):interpolateCanvas(darker,to.canvas,(t-.5)*2)
           : interpolateCanvas(from.canvas,to.canvas,t)
-        paint({ ...colors, grain: from.grain + (to.grain - from.grain) * progress.value })
+        paint({ ...colors, grain: from.grain + (to.grain - from.grain) * progress.value }, progress.value === 1)
       },
     })
   }
@@ -180,7 +171,10 @@ export function setupSections(
     if (force || current !== active) {
       active = current
       root.dataset.palette = current.name
-      transition(current.name)
+      if (force) {
+        paletteTween?.kill()
+        paint(readPalette(current.name))
+      } else transition(current.name)
     }
   }
 
