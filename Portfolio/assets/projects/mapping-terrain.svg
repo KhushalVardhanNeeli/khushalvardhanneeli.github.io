@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+  <rect width="640" height="400" fill="#ebe8d8"/>
+  <path d="M0 60L180 0H640V118L420 146 325 248 0 205Z" fill="#9dac88"/>
+  <path d="M0 260L170 215 350 292 465 400H0Z" fill="#bda78c"/>
+  <path d="M340 400L510 188 640 160V400Z" fill="#859c9f"/>
+  <path d="M227 190h46m-23-23v46" fill="none" stroke="#182922" stroke-width="3"/>
+  <rect y="366" width="640" height="34" fill="#ebe8d8"/>
+  <text x="25" y="387" fill="#182922" font-family="monospace" font-size="15">TERRAIN MASK / TARGET PIXEL</text>
+</svg>
