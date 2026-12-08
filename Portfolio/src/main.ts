@@ -31,7 +31,6 @@ const refreshProjects=setupProjects(enabled,motifs.select,open=>{
   gsap.globalTimeline.paused(open)
   dots.setPaused(open)
   backgrounds.about.refresh()
-  backgrounds.experience.refresh()
   backgrounds.contact.refresh()
 })
 const backgrounds=setupSectionBackgrounds(enabled)
@@ -40,13 +39,14 @@ const themeButton=element<HTMLButtonElement>('theme')
 const motionButton=element<HTMLButtonElement>('motion')
 const effects=setupTextEffects(enabled)
 const sections=setupSections(enabled,dots.setColor,effects.resolveName,{
-  featured:motifs.enter,about:backgrounds.about.enter,experience:backgrounds.experience.enter,contact:backgrounds.contact.enter,
+  featured:motifs.enter,about:backgrounds.about.enter,contact:backgrounds.contact.enter,
 })
 const scroll=new Lenis({autoRaf:false,smoothWheel:false,syncTouch:false})
 const advanceScroll=(seconds:number)=>scroll.raf(seconds*1000)
 gsap.ticker.lagSmoothing(0)
 scroll.on('scroll',ScrollTrigger.update)
 function scrollPage(target:number|HTMLElement,immediate=false){
+  if (target instanceof HTMLElement) scroll.resize()
   scroll.scrollTo(target,{immediate:immediate||!enabled(),duration:.5,easing:scrollEase})
 }
 setupPageScrollbar(scrollPage)
@@ -93,7 +93,6 @@ function applyMotion(){
   refreshProjects()
   motifs.refreshMotion()
   backgrounds.about.refresh()
-  backgrounds.experience.refresh()
   backgrounds.contact.refresh()
   if(enabled()) gsap.ticker.add(advanceScroll)
   else{
@@ -107,7 +106,53 @@ function applyMotion(){
   sections.refreshMotion()
   dots.refresh()
 }
-themeButton.onclick=()=>{theme=root.dataset.theme==='dark'?'light':'dark';save('theme',theme);applyTheme()}
+let themeTransition: ViewTransition | undefined
+let themeFade: Animation | undefined
+themeButton.onclick=async ()=>{
+  const current = theme ?? root.dataset.theme
+  const next = current === 'dark' ? 'light' : 'dark'
+  theme = next
+  save('theme', next)
+  if (themeTransition) {
+    themeTransition.skipTransition()
+    applyTheme()
+    return
+  }
+  themeFade?.cancel()
+  if (!enabled()) {
+    applyTheme()
+    return
+  }
+
+  if (!document.startViewTransition) {
+    const fadeOut = document.body.animate({opacity:[1,0]}, {duration:100,fill:'forwards'})
+    themeFade = fadeOut
+    if (!await fadeOut.finished.then(()=>true,()=>false)) return
+    applyTheme()
+    themeFade = document.body.animate({opacity:[0,1]}, {duration:100})
+    fadeOut.cancel()
+    return
+  }
+
+  const bounds = themeButton.getBoundingClientRect()
+  const x = bounds.left + bounds.width / 2
+  const y = bounds.top + bounds.height / 2
+  const radius = Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))
+  const center = `at ${x}px ${y}px`
+  root.dataset.themeReveal = ''
+  const reveal = document.startViewTransition(applyTheme)
+  themeTransition = reveal
+  reveal.ready.then(()=>{
+    if (themeTransition !== reveal) return
+    root.animate({clipPath:[`circle(0px ${center})`,`circle(${radius}px ${center})`]},
+      {duration:650,easing:'ease-in-out',pseudoElement:'::view-transition-new(root)'})
+  }).catch(()=>{})
+  reveal.finished.finally(()=>{
+    if (themeTransition !== reveal) return
+    themeTransition = undefined
+    delete root.dataset.themeReveal
+  }).catch(()=>{})
+}
 motionButton.onclick=()=>{animations=!animations;save('motion',animations?'on':'off');applyMotion()}
 dark.addEventListener('change',applyTheme)
 reduce.addEventListener('change',applyMotion)
@@ -124,7 +169,7 @@ Promise.allSettled([
 })
 document.querySelector('main')!.addEventListener('focusin',event=>{
   const focused=event.target as HTMLElement
-  if(!focused.matches(':focus-visible'))return
+  if(!focused.matches(':focus-visible') || focused.matches('[data-section],#home'))return
   const bounds=focused.getBoundingClientRect()
   const clearance=parseFloat(getComputedStyle(root).getPropertyValue('--footer-clearance'))
   if(bounds.bottom>innerHeight-clearance && bounds.top<innerHeight){
