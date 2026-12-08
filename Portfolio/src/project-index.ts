@@ -5,8 +5,10 @@ import './project-index.css'
 import {loadGame} from './load-game'
 
 const byId=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
-function makeImage(src:string,alt=''){
+function makeImage(src:string,alt='',lazy=false){
   const image=new Image()
+  if(lazy) image.loading='lazy'
+  image.decoding='async'
   image.src=src; image.alt=alt; image.draggable=false
   return image
 }
@@ -80,8 +82,8 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
     byId('featured-description').textContent=project.sentence+' '+project.credit
     byId('open-feature').textContent=project.playable?'Play the grid':'Explore project'
     byId('open-feature').onclick=()=>open(project,byId('open-feature'))
-    section.querySelector('.frame-front')!.replaceChildren(makeImage(media.front,media.legend.split(' / ')[1]))
-    section.querySelector('.frame-back')!.replaceChildren(makeImage(media.back,media.legend.split(' / ')[0]))
+    section.querySelector('.frame-front')!.replaceChildren(makeImage(media.front,media.legend.split(' / ')[1],true))
+    section.querySelector('.frame-back')!.replaceChildren(makeImage(media.back,media.legend.split(' / ')[0],true))
     section.querySelector('figcaption')!.textContent=media.legend
     byId('feature-count').textContent=(featuredIndex+1)+' / '+featured.length
     selectMotif(media.motif)
@@ -97,7 +99,7 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
   projects.forEach((p,index)=>{
     const link=projectLink(p);link.className='project';link.dataset.id=p.id
     link.innerHTML='<span class="number mono">'+String(index+1).padStart(2,'0')+'</span><span class="project-title">'+p.title+'</span><span class="project-tags mono">'+p.tags.join(' / ')+'</span><span class="year mono">'+p.year+'</span>'
-    const image=makeImage(p.thumbnail)
+    const image=makeImage(p.thumbnail,'',true)
     link.append(image)
     function preview(){
       stopPreview()

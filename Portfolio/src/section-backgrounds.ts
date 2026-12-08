@@ -90,22 +90,6 @@ const paintGrid: Paint = (context, { elapsed, pointer, still }) => {
   dot(context,boardWalker(still ? .22 : phase),.61,opacity)
 }
 
-const paintLedger: Paint = (context, {elapsed, still}) => {
-  const shift = still ? 0 : (elapsed % 32000) / 32000 * 8
-  context.globalAlpha = .12
-  context.lineWidth = .15
-  context.beginPath()
-  for (let y = shift - 8; y < 102; y += 8) {
-    context.moveTo(0,y)
-    context.lineTo(100,y)
-    for (let x = 2; x < 100; x += 7) {
-      context.moveTo(x,y)
-      context.lineTo(x,y - .7)
-    }
-  }
-  context.stroke()
-}
-
 const paintFrontier: Paint = (context, { elapsed, pointer, still }) => {
   // The canvas has a shared opacity cap so overlapping marks stay readable under white text.
   context.globalAlpha = .42
@@ -216,7 +200,6 @@ export function setupSectionBackgrounds(enabled: () => boolean) {
 
   return {
     about: setupBackground(document.querySelector<HTMLCanvasElement>('#about-motion')!,paintGrid,enabled,() => pointer),
-    experience: setupBackground(document.querySelector<HTMLCanvasElement>('#experience-motion')!,paintLedger,enabled,() => pointer),
     contact: setupBackground(document.querySelector<HTMLCanvasElement>('#contact-motion')!,paintFrontier,enabled,() => pointer),
   }
 }
