@@ -14,7 +14,10 @@ export function setRollText(element: HTMLElement, text: string) {
     element.replaceChildren(...letters)
   } else {
     Array.from(element.children).forEach((letter, index) => {
-      if (letter.textContent !== text[index]) letter.textContent = text[index]
+      const character = letter.firstChild
+      if (character?.nodeType === Node.TEXT_NODE && character.nodeValue !== text[index]) {
+        character.nodeValue = text[index]
+      }
     })
   }
 }
