@@ -101,6 +101,32 @@ function setupAboutPortrait(enabled: () => boolean) {
   }
 }
 
+function setupExperienceRows(enabled: () => boolean) {
+  const rows = document.querySelectorAll<HTMLElement>('.experience-row')
+  const observer = new IntersectionObserver(entries => {
+    for (const { target, intersectionRatio } of entries) {
+      if (intersectionRatio < .18) continue
+      const row = target as HTMLElement
+      row.dataset.rowMotion = enabled() ? 'playing' : 'settled'
+      observer.unobserve(row)
+    }
+  },{ threshold: .18 })
+
+  rows.forEach(row => {
+    row.dataset.rowMotion = 'waiting'
+    row.querySelector<HTMLElement>('.experience-detail')!.addEventListener('animationend', event => {
+      if (event.animationName === 'experience-content-in') row.dataset.rowMotion = 'settled'
+    })
+    observer.observe(row)
+  })
+  return () => {
+    if (enabled()) return
+    rows.forEach(row => {
+      if (row.dataset.rowMotion === 'playing') row.dataset.rowMotion = 'settled'
+    })
+  }
+}
+
 export function setupSections(
   enabled: () => boolean, tintDots: (color: string) => void, resolveHero: () => void,
   revealMotifs: Partial<Record<string, () => void>>,
@@ -120,6 +146,7 @@ export function setupSections(
     }
   })
   const aboutPortrait = setupAboutPortrait(enabled)
+  const refreshExperienceMotion = setupExperienceRows(enabled)
   let ready = false
   let lastPaletteScroll = scrollY
   const guardPalettes=new Map<string,Palette>()
@@ -251,10 +278,12 @@ export function setupSections(
     if (state.name === 'hero') resolveHero()
     else if (state.name !== 'about') {
       state.split = SplitText.create(state.section.querySelector('h2')!, { type: 'lines', mask: 'lines' })
-      timeline.from(state.split.lines, { yPercent: 76, duration: .54, stagger: .04 }, .06)
+      const offset = state.name === 'experience' ? { xPercent: -12 } : { yPercent: 76 }
+      timeline.from(state.split.lines, { ...offset, duration: .54, stagger: .04 }, .06)
     }
-    if (state.body.length && state.name !== 'about') timeline.from(state.body, { y: 8, duration: .44, stagger: .04 },
-      state.name === 'hero' ? .05 : .24)
+    if (state.body.length && state.name !== 'about' && state.name !== 'experience') {
+      timeline.from(state.body, { y: 8, duration: .44, stagger: .04 }, state.name === 'hero' ? .05 : .24)
+    }
   }
 
   states.forEach(state => {
@@ -315,6 +344,7 @@ export function setupSections(
     refreshTheme() { guardPalettes.clear();syncPalette(true) },
     refreshMotion() {
       aboutPortrait.refresh()
+      refreshExperienceMotion()
       if (!enabled()) states.filter(state => state.timeline).forEach(finish)
       states.forEach(reveal)
       syncPalette(true)
