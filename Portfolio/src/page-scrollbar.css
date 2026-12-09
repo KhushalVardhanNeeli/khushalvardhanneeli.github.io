@@ -11,6 +11,10 @@
 [data-header-hidden] .page-scroll-ui{top:0}
 :root:has(header :focus-visible) .page-scroll-ui{top:var(--scrollbar-header,0px);transition:none}
 .page-progress{display:none}
+:root:not([data-theme=dark])[data-credit-visible] :is(#page-scrollbar,.page-progress){
+  color:#fff;
+  mix-blend-mode:difference;
+}
 #page-scrollbar{
   --track-size:6px;
   position:absolute;
