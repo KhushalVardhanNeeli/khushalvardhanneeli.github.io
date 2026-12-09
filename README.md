@@ -20,7 +20,7 @@ The motion is optional. The site respects reduced motion, and there's an Animati
 | Hero | Warm cream `#F6F4EC` in light mode, obsidian `#0A0A0A` in dark mode |
 | About | Signal Orange `#FF4D00` |
 | Experience | Ice blue `#C1D7ED` |
-| Featured | Green `#0F7C3D` in light mode, deeper green `#0A5A2B` in dark mode |
+| Featured | Green `#008022` in light mode, deeper green `#006328` in dark mode |
 | Work | Obsidian `#0A0A0A` in both modes |
 | Contact | Cobalt `#3A5DAE` in light mode, deeper cobalt `#34539C` in dark mode |
 
@@ -38,9 +38,10 @@ Run `pnpm build` from `Portfolio/` to type-check the site and build `Portfolio/d
 
 ## Iteration log
 
-`codex/portfolio-iterations` is where I'm trying the next round of changes. Each iteration gets a short entry here with what changed and what I checked.
+`B` is where I'm trying the next round of changes. Each iteration gets a short entry here with what changed and what I checked.
 
 - **Dec 9, 2026.** Started this branch from the deployed `3eda44d` baseline. Documented the stack, the palette, and the local setup. Checked the README against the source and Pages workflow.
 - **Dec 9, 2026.** Made the scrollbar follow the top bar and gave the current number a black or white outline that tracks the backdrop. Added a small AI credit at the bottom of Contact. Tuned the dot fields, the Hazard Grid route, the Experience ledger, and the Contact frontier. Synced the hero scramble with the animation frame clock. Checked both themes at seven viewport sizes and sampled marker contrast across all five section transitions in both directions.
 - **Dec 9, 2026.** Reduced the touch dot drift to about 30 frames per second. Checked the paint rate in Hero and Work in both themes and reran the pointer and Work filter regressions.
 - **Dec 9, 2026.** Rebuilt the About entrance around the recorded Hazard Grid route. The cells arrive diagonally, the route draws behind the copy, and the portrait comes in with a stepped edge. Experience draws its lines and square nodes one internship at a time as the rows come into view. Checked both themes, the phone sequence, and both ways to turn motion off.
+- **Dec 9, 2026.** Brightened the Featured green and changed the safe cells in Hazard Grid Pathfinding to `#50E635`. Checked the colors and playable board in both themes on phone and desktop.
