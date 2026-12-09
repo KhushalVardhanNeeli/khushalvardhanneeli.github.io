@@ -54,15 +54,22 @@ setupPageScrollbar(scrollPage)
 const phone = matchMedia('(max-width: 767px)')
 const content = element('home')
 const footer = document.querySelector('footer')!
-function clearPhoneControls(){
+const creditBar = element('credit-bar')
+function positionFixedLabels(){
+  const visibleHeight = Math.max(0, root.clientHeight - creditBar.getBoundingClientRect().top)
+  footer.style.setProperty('--footer-lift', visibleHeight > 0 ? -(visibleHeight + 16) + 'px' : '0px')
+  root.toggleAttribute('data-credit-visible',visibleHeight > 0)
   if (!phone.matches) return
   const clearance = footer.getBoundingClientRect().top - content.getBoundingClientRect().top
   content.style.setProperty('--phone-content-end', Math.max(0, clearance) + 'px')
 }
 // Keep the native scroll area while reserving the fixed labels' touch area.
-window.addEventListener('scroll', clearPhoneControls, { passive: true })
-window.addEventListener('resize', clearPhoneControls)
-clearPhoneControls()
+window.addEventListener('scroll', positionFixedLabels, { passive: true })
+window.addEventListener('resize', positionFixedLabels)
+const footerLayout = new ResizeObserver(positionFixedLabels)
+footerLayout.observe(content)
+footerLayout.observe(creditBar)
+positionFixedLabels()
 
 const readMore=element<HTMLButtonElement>('read-more')
 const bio=element('about-bio')
