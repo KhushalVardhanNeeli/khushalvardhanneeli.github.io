@@ -1,5 +1,5 @@
-@font-face{font-family:Bricolage;src:url('../assets/bricolage.woff2') format('woff2');font-weight:200 800;font-stretch:75% 100%;font-display:swap}
-@font-face{font-family:JetBrains;src:url('../assets/jetbrains-mono.woff2') format('woff2');font-display:swap}
+@font-face{font-family:Bricolage;src:url('../assets/bricolage-site.woff2') format('woff2');font-weight:200 800;font-display:swap}
+@font-face{font-family:JetBrains;src:url('../assets/jetbrains-mono-web.woff2') format('woff2');font-display:swap}
 :root{
   --accent:#ff4d00;
   --ice-blue:#c1d7ed;
