@@ -3,7 +3,7 @@ const steps:Record<string,[number,number]>={Up:[-1,0],Left:[0,-1],Down:[1,0],Rig
 export function mountHazard(host:HTMLElement){
   host.innerHTML='<p>Reach the bottom-right corner with four lives. Walk one cell or jump two. Water and volcanoes cost a life. Walls block both moves.</p><canvas width="600" height="600" class="play-board" role="img" tabindex="0" aria-label="Hazard board. Use the arrow keys to move."></canvas><div class="play-controls"><button class="jump" aria-pressed="false">Jump</button>'+Object.keys(steps).map(key=>'<button data-step="'+key+'">'+key+'</button>').join('')+'<button class="reset">Reset</button></div><p class="game-state" role="status"></p>'
   const ctx=host.querySelector('canvas')!.getContext('2d')!
-  const colors:Record<string,string>={'.':'#ccd3b4',w:'#7397a4',v:'#ee7a48','#':'#4a4e4f'}
+  const colors:Record<string,string>={'.':'#50e635',w:'#7397a4',v:'#ee7a48','#':'#4a4e4f'}
   function tile(r:number,c:number,player:boolean){
     const x=c*60,y=r*60
     ctx.fillStyle=colors[hazardTerrain[r][c]]
