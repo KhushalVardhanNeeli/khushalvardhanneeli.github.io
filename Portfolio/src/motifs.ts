@@ -3,6 +3,7 @@ import { hazardRoute, hazardTerrain } from './hazard-board'
 import { scrollEase } from './sections'
 
 export type FeaturedMotif = 'hazard' | 'evaluator' | 'mapping'
+type Point = readonly [number, number]
 const svgNamespace = 'http://www.w3.org/2000/svg'
 
 function svgNode<K extends keyof SVGElementTagNameMap>(
@@ -13,165 +14,175 @@ function svgNode<K extends keyof SVGElementTagNameMap>(
   return node
 }
 
-function line(parent: SVGElement, d: string, width = .32) {
-  const path = svgNode('path', { d, 'stroke-width': width, 'data-draw': '' })
-  parent.append(path)
-  return path
+function layer(svg: SVGSVGElement) {
+  const group = svgNode('g', { 'data-rise': '' })
+  svg.append(group)
+  return group
 }
 
-function crosshair(parent: SVGElement, x: number, y: number, size: number) {
-  line(parent, `M${x-size} ${y}H${x-2}m4 0H${x+size}M${x} ${y-size}V${y-2}m0 4V${y+size}`, .55)
+function path(parent: SVGElement, d: string, attributes: Record<string, string | number>) {
+  parent.append(svgNode('path', { d, ...attributes }))
 }
 
-function hazard(parent: SVGElement) {
-  const fillByTerrain: Record<string, number> = { '#': .94, v: .55, w: .27 }
+const coordinates = (points: readonly Point[]) => points.map(([x,y]) => x + ' ' + y).join('L')
+
+function reticle(parent: SVGElement, x: number, y: number) {
+  path(parent, 'M'+(x-5)+' '+y+'h3m4 0h3M'+x+' '+(y-5)+'v3m0 4v3', {
+    class: 'motif-route', 'stroke-width': .46,
+  })
+}
+
+function hazard(svg: SVGSVGElement) {
+  const heights = Array.from(hazardTerrain[0], (_, column) =>
+    hazardTerrain.filter(row => row[column] !== '.').length)
+  const ground = layer(svg)
+  const shelf = heights.map((height, index) => 'H'+(index*16)+'V'+(81-height*3-index*2)).join('')
+  path(ground, 'M0 81'+shelf+'H160V101H0Z', { class: 'motif-depth' })
+
+  const board = layer(svg)
+  const project = (x: number, y: number): Point => [53+x*.97+y*.10, 16-x*.085+y*.76]
+  const corners = (x: number,y: number,size: number): Point[] =>
+    [project(x,y),project(x+size,y),project(x+size,y+size),project(x,y+size)]
+  path(board,'M'+coordinates(corners(0,0,100))+'Z',{ class:'motif-surface' })
   hazardTerrain.forEach((row, y) => Array.from(row).forEach((tile, x) => {
-    const fill = fillByTerrain[tile]
-    if (fill) parent.append(svgNode('rect', {
-      x: x * 10, y: y * 10, width: 10, height: 10, stroke: 'none', fill: 'currentColor',
-      'fill-opacity': fill, 'data-reveal': '',
-    }))
-  }))
-  const grid = Array.from({ length: 11 }, (_, index) => index * 10)
-    .map(offset => `M${offset} 0V100M0 ${offset}H100`).join('')
-  line(parent, grid)
-  line(parent, 'M' + hazardRoute.map(([x,y]) => `${x} ${y}`).join('L'), 1.22).setAttribute('data-route', '')
-}
-
-function evaluator(parent: SVGElement) {
-  // Nested outlines represent the relative-depth surface scored by the evaluator.
-  const contour = svgNode('g', { opacity: .65 })
-  parent.append(contour)
-  for (let level = 0; level < 8; level++) {
-    const radius = 15 + level * 5.5
-    const points = Array.from({ length: 65 }, (_, index) => {
-      const phase = index / 64 * Math.PI * 2
-      const distance = radius * (1 + .18 * Math.cos(3 * phase) - .1 * Math.sin(5 * phase + level / 9))
-      return `${(51 + Math.cos(phase) * distance).toFixed(1)} ${(50 + Math.sin(phase) * distance * .82).toFixed(1)}`
+    if (tile !== '.') path(board,'M'+coordinates(corners(x*10,y*10,10))+'Z',{
+      class:'motif-cell', 'fill-opacity':tile === '#' ? .20 : tile === 'v' ? .13 : .07,
     })
-    line(contour, 'M' + points.join('L') + 'Z')
-  }
+  }))
+  const grid = Array.from({ length: 11 }, (_,index) => index*10).map(offset =>
+    'M'+coordinates([project(offset,0),project(offset,100)])+
+    'M'+coordinates([project(0,offset),project(100,offset)]),
+  ).join('')
+  path(board,grid,{ class:'motif-wire', 'stroke-width':.26 })
 
-  const footprints = [[25,24,-16], [43,31,16], [60,21,27], [66,49,-12], [31,64,23], [80,71,12]]
-  footprints.forEach(([x,y,angle], index) => {
-    const selected = index === 0
-    parent.append(svgNode('rect', {
-      x: x - 5, y: y - 5, width: 10, height: 10, transform: `rotate(${angle} ${x} ${y})`,
-      fill: selected ? 'currentColor' : 'none', 'fill-opacity': .32,
-      'stroke-width': selected ? 1 : .62, 'data-reveal': '',
+  const route = layer(svg)
+  const points = hazardRoute.map(([x,y]) => project(x,y))
+  path(route,'M'+coordinates(points),{ class:'motif-route', 'stroke-width':.72 })
+  reticle(route,...points[0])
+  reticle(route,...points[points.length-1])
+}
+
+function evaluator(svg: SVGSVGElement) {
+  const ground = layer(svg)
+  path(ground,'M0 88Q32 96 68 66T160 31V101H0Z',{ class:'motif-depth' })
+  const contours = layer(svg)
+  for (let level = 5; level >= 0; level--) {
+    const radius = 19+level*12
+    const points = Array.from({ length: 49 },(_,index): Point => {
+      const angle = index/48*Math.PI*2
+      const distance = radius*(1+.14*Math.cos(3*angle)+.07*Math.sin(angle+level/5))
+      return [+(108+Math.cos(angle)*distance).toFixed(1),+(50+Math.sin(angle)*distance*.53).toFixed(1)]
+    })
+    path(contours,'M'+coordinates(points)+'Z',{
+      class:level % 2 === 1 ? 'motif-wire motif-contour' : 'motif-wire',
+      'stroke-width':level === 5 ? .55 : .26,
+    })
+  }
+  const sites = layer(svg)
+  const footprints = [[54,69,-18],[77,44,18],[112,29,-12],[137,44,24],[124,74,-14]]
+  footprints.forEach(([x,y,angle],index)=>{
+    sites.append(svgNode('rect',{
+      x:x-5,y:y-4,width:10,height:8,transform:'rotate('+angle+' '+x+' '+y+')',
+      class:index === 0 ? 'motif-selected' : 'motif-footprint',
     }))
   })
-  crosshair(parent, 25, 24, 10)
-  const rank = svgNode('text', { x: 13, y: 16, fill: 'currentColor', stroke: 'none', 'font-size': 4, 'data-reveal': '' })
+  reticle(sites,54,69)
+  const rank = svgNode('text',{ x:62,y:68,'font-size':3.3,class:'motif-rank' })
   rank.textContent = '01'
-  parent.append(rank)
+  sites.append(rank)
 }
 
-function mapping(parent: SVGElement) {
-  const bank = svgNode('g', { opacity: .8 })
-  parent.append(bank)
-  for (let offset = -20; offset <= 31; offset += 4.25) {
-    line(bank, `M-5 ${30+offset}C12 ${5+offset} 29 ${42+offset} 49 ${26+offset}S74 ${13+offset} 104 ${32+offset}`)
-    line(bank, `M-5 ${72+offset}C19 ${89+offset} 35 ${48+offset} 54 ${67+offset}S87 ${89+offset} 106 ${66+offset}`)
+function mapping(svg: SVGSVGElement) {
+  const depth = layer(svg)
+  path(depth,'M0 80L44 88 65 76 107 77 130 54 160 61V101H0Z',{ class:'motif-depth' })
+  const contours = layer(svg)
+  for (let offset = 0; offset < 54; offset += 9) {
+    path(contours,'M0 '+(60+offset)+'L30 '+(51+offset)+' 55 '+(57+offset)+
+      ' 86 '+(32+offset)+' 111 '+(38+offset)+' 160 '+(14+offset),{
+      class:offset % 18 === 0 ? 'motif-wire' : 'motif-footprint', 'stroke-width':.48,
+    })
   }
-  // Separate short segments keep the route dashed as it is drawn in.
-  const dx = 64, dy = -59
-  const segments = Array.from({ length: 22 }, (_, index) => {
-    const start = index / 22, end = start + .025
-    return `M${12 + start * dx} ${76 + start * dy}L${12 + end * dx} ${76 + end * dy}`
-  })
-  segments.forEach(dash => line(parent, dash, .68))
-  crosshair(parent, 76, 17, 11)
-  line(parent, 'M8 76h8m-4-4v8', .58)
+  const track = layer(svg)
+  path(track,'M28 77L132 26',{ class:'motif-route', 'stroke-width':.57, 'stroke-dasharray':'1.2 1.55' })
+  reticle(track,28,77)
+  reticle(track,132,26)
 }
 
-const diagrams = { hazard, evaluator, mapping }
+const diagrams = { hazard,evaluator,mapping }
 
 function createMotif(name: FeaturedMotif) {
-  const motif = svgNode('svg', { class: 'feature-motif', viewBox: '0 0 100 100', 'data-motif': name, 'aria-hidden': 'true' })
-  const artwork = svgNode('g', { class: 'motif-art', fill: 'none', stroke: 'currentColor' })
-  diagrams[name](artwork)
-  motif.append(artwork)
-  return motif
+  const svg = svgNode('svg',{
+    class:'feature-motif', viewBox:'0 0 160 100', preserveAspectRatio:'none',
+    'data-motif':name, 'aria-hidden':'true',
+  })
+  diagrams[name](svg)
+  return svg
 }
 
 export function setupMotifs(host: HTMLElement, enabled: () => boolean) {
-  const seen = new Set<SVGSVGElement>()
-  const elements = new Map<FeaturedMotif, SVGSVGElement>()
+  const elements = new Map<FeaturedMotif,SVGSVGElement>()
   let active: SVGSVGElement | undefined
   let entered = false
   let fade: gsap.core.Timeline | undefined
-  let drawing: { timeline: gsap.core.Timeline; motif: SVGSVGElement } | undefined
+  let rise: gsap.core.Timeline | undefined
 
-  function stopDrawing() {
-    if (!drawing) return
-    const { timeline, motif } = drawing
-    timeline.kill()
-    drawing = undefined
-    for (const path of motif.querySelectorAll<SVGElement>('[data-draw]')) {
-      path.style.removeProperty('stroke-dasharray')
-      path.style.removeProperty('stroke-dashoffset')
-    }
-    for (const part of motif.querySelectorAll<SVGElement>('[data-reveal]')) part.style.removeProperty('opacity')
-    motif.dataset.drawState = 'settled'
+  function settle() {
+    rise?.kill()
+    rise = undefined
+    if (!active) return
+    gsap.set(active.querySelectorAll('[data-rise]'), { clearProps:'transform,opacity' })
+    active.dataset.drawState = 'settled'
   }
 
-  function draw(motif: SVGSVGElement) {
-    if (seen.has(motif)) return
-    seen.add(motif)
+  function spring() {
+    if (!active || active.dataset.drawState) return
     if (!enabled()) {
-      motif.dataset.drawState = 'settled'
+      settle()
       return
     }
-    motif.dataset.drawState = 'playing'
-    const timeline = gsap.timeline({ defaults: { ease: scrollEase }, onComplete: stopDrawing })
-    drawing = { timeline, motif }
-    const paths = [...motif.querySelectorAll<SVGGeometryElement>('[data-draw]')]
-    for (const path of paths) {
-      const length = Math.max(1, path.getTotalLength()) + 1
-      gsap.set(path, { strokeDasharray: `${length} ${length}`, strokeDashoffset: length })
-    }
-    const route = paths.find(path => path.hasAttribute('data-route'))
-    timeline.to(paths.filter(path => path !== route), { strokeDashoffset: 0, duration: .88, stagger: { amount: .28 } }, 0)
-    if (route) timeline.to(route, { strokeDashoffset: 0, duration: .79 }, .35)
-    const tiles = motif.querySelectorAll('[data-reveal]')
-    if (tiles.length) timeline.from(tiles, { opacity: 0, duration: .42, stagger: { amount: .51 } }, .06)
+    const layers = active.querySelectorAll('[data-rise]')
+    active.dataset.drawState = 'playing'
+    rise = gsap.timeline({ onComplete:settle })
+    rise.fromTo(layers,{ y:39, opacity:0 },{
+      y:0, duration:.94, ease:'back.out(1.16)', stagger:.085,
+    },0)
+    rise.to(layers,{ opacity:1,duration:.42,ease:scrollEase,stagger:.085 },0)
   }
 
   function keepOnlyActive() {
     fade?.kill()
     fade = undefined
-    for (const motif of [...host.children]) if (motif !== active) motif.remove()
+    for (const element of [...host.children]) if (element !== active) element.remove()
     active?.style.removeProperty('opacity')
   }
 
   return {
     select(name: FeaturedMotif) {
       const motif = elements.get(name) ?? createMotif(name)
-      elements.set(name, motif)
+      elements.set(name,motif)
       if (motif === active) return
       const previous = active
-      stopDrawing()
+      if (rise) settle()
       fade?.kill()
       active = motif
       if (!host.contains(motif)) {
-        if (previous && entered && enabled()) gsap.set(motif, { opacity: 0 })
+        if (previous && entered && enabled()) gsap.set(motif,{ opacity:0 })
         host.append(motif)
       }
       if (previous && entered && enabled()) {
         const outgoing = [...host.children].filter(element => element !== motif)
-        fade = gsap.timeline({ defaults: { duration: .6, ease: scrollEase }, onComplete: keepOnlyActive })
-        fade.to(outgoing, { opacity: 0 }, 0).to(motif, { opacity: 1 }, 0)
+        fade = gsap.timeline({ defaults:{ duration:.6,ease:scrollEase }, onComplete:keepOnlyActive })
+        fade.to(outgoing,{ opacity:0 },0).to(motif,{ opacity:1 },0)
       } else keepOnlyActive()
-      if (entered) draw(motif)
+      if (entered) spring()
     },
     enter() {
       entered = true
-      if (active) draw(active)
+      spring()
     },
     refreshMotion() {
       if (!enabled()) {
-        stopDrawing()
+        if (entered) settle()
         keepOnlyActive()
       }
     },

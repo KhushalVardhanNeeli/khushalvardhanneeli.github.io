@@ -20,7 +20,7 @@ The motion is optional. The site respects reduced motion, and there's an Animati
 | Hero | Warm cream `#F6F4EC` in light mode, obsidian `#0A0A0A` in dark mode |
 | About | Signal Orange `#FF4D00` |
 | Experience | Ice blue `#C1D7ED` |
-| Featured | Green `#008022` in light mode, deeper green `#006328` in dark mode |
+| Featured | Jade `#087440` in light mode, deeper jade `#065936` in dark mode |
 | Work | Obsidian `#0A0A0A` in both modes |
 | Contact | Cobalt `#3A5DAE` in light mode, deeper cobalt `#34539C` in dark mode |
 
@@ -45,3 +45,4 @@ Run `pnpm build` from `Portfolio/` to type-check the site and build `Portfolio/d
 - **Dec 9, 2026.** Reduced the touch dot drift to about 30 frames per second. Checked the paint rate in Hero and Work in both themes and reran the pointer and Work filter regressions.
 - **Dec 9, 2026.** Rebuilt the About entrance around the recorded Hazard Grid route. The cells arrive diagonally, the route draws behind the copy, and the portrait comes in with a stepped edge. Experience draws its lines and square nodes one internship at a time as the rows come into view. Checked both themes, the phone sequence, and both ways to turn motion off.
 - **Dec 9, 2026.** Brightened the Featured green and changed the safe cells in Hazard Grid Pathfinding to `#50E635`. Checked the colors and playable board in both themes on phone and desktop.
+- **Dec 9, 2026.** Rebuilt Featured with layered jade artwork. The project terrain rises and settles as you enter the section, and the three projects still have their own backgrounds. Checked the spring, project switcher, and game at seven viewport sizes in both themes, plus both ways to turn motion off.

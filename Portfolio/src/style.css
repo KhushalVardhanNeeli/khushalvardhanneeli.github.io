@@ -7,7 +7,7 @@
   --neutral-muted:#52525b;--neutral-rule:#e4e4e7;--neutral-period:#bd3800;--neutral-hover:#bd3800;--neutral-grain:.03;
   --projects-canvas:#0a0a0a;--projects-surface:#161616;--projects-text:#ffffff;
   --projects-muted:#a1a1aa;--projects-rule:#27272a;--projects-hover:#ff4d00;--projects-grain:.035;
-  --featured-canvas:#008022;--featured-surface:#096a32;--featured-text:#ffffff;
+  --featured-canvas:#087440;--featured-surface:#075834;--featured-text:#ffffff;
   --featured-muted:#f4f7eb;--featured-rule:#4f9d6d;--featured-period:#fff0e6;--featured-hover:#fff0e8;--featured-grain:.04;
   --about-canvas:#ff4d00;--about-text:#0a0a0a;--about-accent:#3a5dae;--about-link:#102046;
   --experience-canvas:#c1d7ed;--experience-surface:#d7e6f4;--experience-text:#0a0a0a;
@@ -28,7 +28,7 @@
 :root[data-theme=dark]{
   --neutral-canvas:#0a0a0a;--neutral-surface:#161616;--neutral-text:#ffffff;
   --neutral-muted:#a1a1aa;--neutral-rule:#27272a;--neutral-period:#ff4d00;--neutral-hover:#ff4d00;--neutral-grain:.035;
-  --featured-canvas:#006328;--featured-surface:#064620;
+  --featured-canvas:#065936;--featured-surface:#053f28;
   --featured-muted:#e0f2df;--featured-rule:#398760;--featured-hover:#ffbc9f;--featured-grain:.045;
   --contact-canvas:#34539c;
   --header-bg:#0a0a0a;--header-ink:#ffffff;--header-hover:#ff4d00;
