@@ -69,6 +69,38 @@ function interpolateCanvas(from:RGB,to:RGB,progress:number):RGB{
   return [r,g,b]
 }
 
+function setupAboutPortrait(enabled: () => boolean) {
+  const portrait = document.querySelector<HTMLImageElement>('.about-portrait')!
+  let entered = false
+  portrait.dataset.portraitMotion = 'waiting'
+
+  function settle() {
+    portrait.dataset.portraitMotion = 'settled'
+  }
+
+  portrait.addEventListener('animationend', event => {
+    if (event.animationName === 'about-portrait-in') settle()
+  })
+  return {
+    enter() {
+      entered = true
+      if (!enabled()) {
+        settle()
+        return
+      }
+      portrait.loading = 'eager'
+      void portrait.decode().then(() => {
+        if (portrait.dataset.portraitMotion !== 'waiting') return
+        if (enabled()) portrait.dataset.portraitMotion = 'playing'
+        else settle()
+      }, settle)
+    },
+    refresh() {
+      if (entered && !enabled()) settle()
+    },
+  }
+}
+
 export function setupSections(
   enabled: () => boolean, tintDots: (color: string) => void, resolveHero: () => void,
   revealMotifs: Partial<Record<string, () => void>>,
@@ -87,6 +119,7 @@ export function setupSections(
       body: Array.from(section.querySelectorAll<HTMLElement>('[data-reveal-body]')),
     }
   })
+  const aboutPortrait = setupAboutPortrait(enabled)
   let ready = false
   let lastPaletteScroll = scrollY
   const guardPalettes=new Map<string,Palette>()
@@ -199,6 +232,7 @@ export function setupSections(
     const visible = Math.min(bounds.bottom, innerHeight) - Math.max(bounds.top, 0)
     if (visible < Math.min(bounds.height, innerHeight) * .35 - 1) return
     revealMotifs[state.name]?.()
+    if (state.name === 'about') aboutPortrait.enter()
     if (!enabled()) {
       finish(state)
       return
@@ -215,11 +249,11 @@ export function setupSections(
     }, 0)
 
     if (state.name === 'hero') resolveHero()
-    else {
+    else if (state.name !== 'about') {
       state.split = SplitText.create(state.section.querySelector('h2')!, { type: 'lines', mask: 'lines' })
       timeline.from(state.split.lines, { yPercent: 76, duration: .54, stagger: .04 }, .06)
     }
-    if (state.body.length) timeline.from(state.body, { y: 8, duration: .44, stagger: .04 },
+    if (state.body.length && state.name !== 'about') timeline.from(state.body, { y: 8, duration: .44, stagger: .04 },
       state.name === 'hero' ? .05 : .24)
   }
 
@@ -280,6 +314,7 @@ export function setupSections(
     },
     refreshTheme() { guardPalettes.clear();syncPalette(true) },
     refreshMotion() {
+      aboutPortrait.refresh()
       if (!enabled()) states.filter(state => state.timeline).forEach(finish)
       states.forEach(reveal)
       syncPalette(true)
