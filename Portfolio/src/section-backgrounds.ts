@@ -6,7 +6,9 @@ type Paint = (context: CanvasRenderingContext2D, frame: Frame) => void
 
 const frameInterval = 1000 / 30
 const entranceDuration = 1200
-const terrainOpacity: Record<string, number> = { '#': .062, v: .045, w: .027 }
+const terrainOpacity: Record<string, number> = { '#': .09, v: .064, w: .038 }
+const cobalt = '#3a5dae'
+const clamp = (value: number) => Math.min(1,Math.max(0,value))
 const scatter: readonly Point[] = [
   [18,81],[24,75],[26,66],[33,66],[38,58],[30,55],[40,48],[47,51],
   [48,42],[57,46],[57,34],[62,39],[65,26],[75,31],[84,22],[88,35],
@@ -47,6 +49,11 @@ function bezier([a,b,c,d]: readonly [Point,Point,Point,Point]) {
 
 const boardPath = trace(hazardRoute)
 const boardWalker = along(hazardRoute)
+const boardRouteLength = hazardRoute.slice(1).reduce((length,[x,y],index) =>
+  length + Math.hypot(x-hazardRoute[index][0],y-hazardRoute[index][1]),0)
+const boardCells = hazardTerrain.flatMap((row,y) => Array.from(row,(terrain,x) => ({
+  x:x*10,y:y*10,arrival:(x+y)/18,opacity:terrainOpacity[terrain] ?? 0,
+})))
 const frontierPoints = [
   ...bezier([[14,84],[22,59],[28,40],[43,28]]),
   ...bezier([[43,28],[58,16],[69,18],[92,16]]).slice(1),
@@ -81,39 +88,61 @@ function dot(context: CanvasRenderingContext2D, [x,y]: Point, radius: number, op
 }
 
 const paintGrid: Paint = (context, { elapsed, reveal, pointer, still }) => {
-  if (reveal < 1) {
-    context.beginPath()
-    context.rect(0,0,100*reveal,100)
-    context.clip()
-  }
-  hazardTerrain.forEach((row,y) => Array.from(row).forEach((terrain,x) => {
-    const light = proximity(pointer,x*10+5,y*10+5,17)
-    context.globalAlpha = (terrainOpacity[terrain] ?? 0) + .075 * light
-    context.fillRect(x*10,y*10,10,10)
-  }))
-  context.lineWidth = .25
-  context.globalAlpha = .16
-  context.stroke(boardLines)
-  context.lineWidth = .56
-  context.globalAlpha = .17
-  context.stroke(boardPath)
-  const phase = elapsed % 20000 / 20000
-  const opacity = still ? .32 : .37 * Math.min(1, phase/.045, (1-phase)/.06)
-  const position = still ? .22 : phase
-  context.lineWidth = .34
-  context.globalAlpha = .22
-  for (const [x,y] of [hazardRoute[0], hazardRoute[hazardRoute.length-1]]) {
-    context.strokeRect(x-2,y-2,4,4)
-  }
-  if (!still) {
-    for (let trail = 3; trail > 0; trail--) {
-      dot(context,boardWalker(Math.max(0,position-trail*.012)),.42-trail*.065,opacity*(4-trail)/5)
+  // The reveal expands from the corner where this board's recorded path starts.
+  for (const cell of boardCells) {
+    const arrival = clamp((reveal - cell.arrival*.48)/.24)
+    const light = proximity(pointer,cell.x+5,cell.y+5,17)
+    const pulse = 4*arrival*(1-arrival)
+    context.globalAlpha = arrival*(cell.opacity+.13*light)
+    if (context.globalAlpha > 0) context.fillRect(cell.x,cell.y,10,10)
+    if (pulse > 0) {
+      context.globalAlpha = .28*pulse
+      context.lineWidth = .27
+      context.strokeRect(cell.x+.55,cell.y+.55,8.9,8.9)
     }
   }
-  dot(context,boardWalker(position),.61,opacity)
+
+  context.lineWidth = .22
+  context.globalAlpha = .14*clamp((reveal-.24)/.36)
+  context.stroke(boardLines)
+  const route = clamp((reveal-.20)/.73)
+  context.lineJoin = 'miter'
+  context.lineWidth = .62
+  context.globalAlpha = .27
+  context.setLineDash([boardRouteLength,boardRouteLength])
+  context.lineDashOffset = boardRouteLength*(1-route)
+  context.stroke(boardPath)
+  context.setLineDash([])
+  context.lineDashOffset = 0
+
+  const start = hazardRoute[0]
+  const finish = hazardRoute[hazardRoute.length-1]
+  context.globalAlpha = .42*clamp(reveal*5)
+  context.strokeRect(start[0]-2.2,start[1]-2.2,4.4,4.4)
+  context.globalAlpha = .42*clamp((route-.88)/.12)
+  context.strokeRect(finish[0]-2.2,finish[1]-2.2,4.4,4.4)
+  if (reveal < 1 && route === 0) return
+
+  const dwell = 800
+  const phase = Math.max(0,elapsed-dwell) % 20000 / 20000
+  const position = still ? 1 : reveal < 1 ? route : elapsed < dwell ? 1 : phase
+  const [x,y] = boardWalker(position)
+  const ink = context.strokeStyle
+  const opacity = still ? .55 : reveal < 1 ? .80 : elapsed < dwell
+    ? .80*(1-elapsed/dwell) : .54*Math.min(1,phase/.025,(1-phase)/.08)
+  context.strokeStyle = cobalt
+  context.globalAlpha = opacity*.64
+  context.lineWidth = .46
+  context.strokeRect(x-1.45,y-1.45,2.9,2.9)
+  context.strokeStyle = ink
+  context.globalAlpha = opacity
+  context.lineWidth = .24
+  context.strokeRect(x-.92,y-.92,1.84,1.84)
+  dot(context,[x,y],.34,opacity)
 }
 
-const paintFrontier: Paint = (context, { elapsed, reveal, pointer, still }) => {
+const paintFrontier: Paint = (context, { elapsed, reveal: progress, pointer, still }) => {
+  const reveal = 1-(1-progress)**2
   // The canvas has a shared opacity cap so overlapping marks stay readable under white text.
   const curveReveal = Math.max(0,(reveal-.18)/.82)
   context.globalAlpha = .42 * Math.min(1,reveal*2.5)
@@ -175,7 +204,7 @@ function setupBackground(canvas: HTMLCanvasElement, draw: Paint, enabled: () => 
     const pointer: Point | undefined = cursor && [
       (cursor[0]-rect.left)*100/rect.width, (cursor[1]-rect.top)*100/rect.height,
     ]
-    draw(context,{ elapsed, reveal: 1-(1-reveal)**2, pointer, still })
+    draw(context,{ elapsed, reveal, pointer, still })
     context.restore()
   }
 
