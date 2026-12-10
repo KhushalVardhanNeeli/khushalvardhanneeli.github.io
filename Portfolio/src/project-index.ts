@@ -10,6 +10,7 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
   let selected='All',view='list'
   const featured=projects.filter(project=>project.feature).sort((a,b)=>a.feature!.order-b.feature!.order)
   let featuredIndex=0
+  let frameUpdate=0
   let cleanup:(()=>void)|undefined
   let opener:HTMLElement|null=null
   async function open(project:Project,trigger:HTMLElement){
@@ -77,7 +78,7 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
     const image=frame.querySelector('img')
     if(!image) { frame.append(makeImage(media,alt,limit));return }
     image.alt=alt
-    setImage(image,media,limit)
+    setImage(image,media,limit,true)
   }
   function showFeature(index:number){
     featuredIndex=(index+featured.length)%featured.length
@@ -89,8 +90,18 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
     byId('featured-description').textContent=project.sentence+' '+project.credit
     byId('open-feature').textContent=project.playable?'Play the grid':'Explore project'
     byId('open-feature').onclick=()=>open(project,byId('open-feature'))
-    updateFrame(frontFrame,media.front,media.legend.split(' / ')[1])
-    updateFrame(backFrame,media.back,media.legend.split(' / ')[0],768)
+    cancelAnimationFrame(frameUpdate)
+    const updateImages=()=>{
+      updateFrame(frontFrame,media.front,media.legend.split(' / ')[1])
+      updateFrame(backFrame,media.back,media.legend.split(' / ')[0],768)
+    }
+    if (enabled() && frontFrame.querySelector('img')) {
+      // Let the title and incoming motif reach a frame before swapping the
+      // already warmed images. Keep the current images through that frame.
+      frameUpdate=requestAnimationFrame(()=>{
+        frameUpdate=requestAnimationFrame(updateImages)
+      })
+    } else updateImages()
     section.querySelector('figcaption')!.textContent=media.legend
     byId('feature-count').textContent=(featuredIndex+1)+' / '+featured.length
     selectMotif(media.motif)

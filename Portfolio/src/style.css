@@ -128,7 +128,7 @@ footer :is(#motion,.location){font-size:10px;letter-spacing:.08em}
 
 
 #work{position:absolute;inset:0 auto auto 0}
-#site-backdrop{transform:translateZ(0);position:fixed;inset:0;background:var(--initial-canvas,var(--canvas));pointer-events:none}
+#site-backdrop{transform:translateZ(0);position:fixed;z-index:0;inset:0;background:var(--initial-canvas,var(--canvas));pointer-events:none}
 body::before{background-color:var(--grain-tint,transparent);background-blend-mode:soft-light}
 [data-section]{color:var(--text);background-color:transparent}
 [data-section] :is(h1,h2,p){width:fit-content}

@@ -1,4 +1,4 @@
-name: Portfolio color regression
+name: Portfolio color and motion regression
 on:
   workflow_run:
     workflows: ["Publish portfolio"]
@@ -27,6 +27,15 @@ jobs:
           path: downloaded
       - name: Extract deployed build
         run: mkdir -p Portfolio/dist && tar -xf downloaded/artifact.tar -C Portfolio/dist
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Enable the pinned package manager
+        working-directory: Portfolio
+        run: |
+          npm install --global corepack@0.37.0
+          corepack enable pnpm
+          corepack install
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -36,7 +45,7 @@ jobs:
         id: check
         continue-on-error: true
         working-directory: Portfolio
-        run: python tools/verify_colors.py
+        run: pnpm --config.verify-deps-before-run=ignore run verify:colors --no-build
       - if: steps.check.outcome == 'failure'
         run: echo "::warning::Portfolio color regression detected. See the screenshot artifact."
       - uses: actions/upload-artifact@v4
@@ -44,4 +53,17 @@ jobs:
         with:
           name: portfolio-color-check
           path: Portfolio/screenshots/color-check
+          retention-days: 14
+      - name: Verify motion in the deployed artifact
+        id: motion
+        continue-on-error: true
+        working-directory: Portfolio
+        run: pnpm --config.verify-deps-before-run=ignore run verify:motion --no-build
+      - if: steps.motion.outcome == 'failure'
+        run: echo "::warning::Portfolio motion regression detected. See the screenshot artifact."
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portfolio-motion-check
+          path: Portfolio/screenshots/motion-check
           retention-days: 14

@@ -44,7 +44,7 @@ export function recoverImage(image: HTMLImageElement) {
   if (image.complete && !image.naturalWidth) retry()
 }
 
-export function setImage(image: HTMLImageElement, name: AssetName, limit = 960) {
+export function setImage(image: HTMLImageElement, name: AssetName, limit = 960, stableSlot = false) {
   const previous = assets.get(image)
   if (previous?.name === name && previous.limit === limit) return
   const source = { name, limit, width: 0 }
@@ -61,7 +61,12 @@ export function setImage(image: HTMLImageElement, name: AssetName, limit = 960) 
   image.style.setProperty('--image-ink', lightness >= .179 ? '#000' : '#fff')
   delete image.dataset.retry
   responsive.observe(image)
-  if (image.isConnected) fitImage(image, source, image.clientWidth)
+  // Featured slots keep their width when their images change. The observer
+  // still corrects the candidates if a concurrent resize changes the slot.
+  if (image.isConnected) {
+    const width = stableSlot && previous?.width ? previous.width : image.clientWidth
+    fitImage(image, source, width)
+  }
 }
 
 export function makeImage(name: AssetName, alt: string, limit?: number) {

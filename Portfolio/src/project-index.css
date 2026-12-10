@@ -1,7 +1,7 @@
 h2{margin:0;font-size:clamp(2.25rem,6vw,5rem);font-weight:780;line-height:.92;letter-spacing:-.03em}
 .featured,#projects{padding:clamp(82px,9vw,150px) var(--edge);position:relative}
 .featured{display:grid;grid-template-columns:5fr 7fr;align-items:center;gap:5vw;min-height:100svh;overflow-anchor:none}
-.feature-motifs{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.feature-motifs{position:absolute;inset:0;overflow:hidden;contain:layout paint;pointer-events:none}
 [data-motion=on] [data-entrance=waiting] .feature-motifs{visibility:hidden}
 .feature-motif{
  position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible;

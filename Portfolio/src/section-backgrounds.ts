@@ -6,8 +6,7 @@ type Paint = (context: CanvasRenderingContext2D, frame: Frame) => void
 
 const frameInterval = 1000 / 30
 const entranceDuration = 1200
-const terrainOpacity: Record<string, number> = { '#': .09, v: .064, w: .038 }
-const cobalt = '#3a5dae'
+const terrainOpacity: Record<string, number> = { '#': .12, v: .10, w: .08 }
 const clamp = (value: number) => Math.min(1,Math.max(0,value))
 const scatter: readonly Point[] = [
   [18,81],[24,75],[26,66],[33,66],[38,58],[30,55],[40,48],[47,51],
@@ -123,22 +122,10 @@ const paintGrid: Paint = (context, { elapsed, reveal, pointer, still }) => {
   context.strokeRect(finish[0]-2.2,finish[1]-2.2,4.4,4.4)
   if (reveal < 1 && route === 0) return
 
-  const dwell = 800
-  const phase = Math.max(0,elapsed-dwell) % 20000 / 20000
-  const position = still ? 1 : reveal < 1 ? route : elapsed < dwell ? 1 : phase
-  const [x,y] = boardWalker(position)
-  const ink = context.strokeStyle
-  const opacity = still ? .55 : reveal < 1 ? .80 : elapsed < dwell
-    ? .80*(1-elapsed/dwell) : .54*Math.min(1,phase/.025,(1-phase)/.08)
-  context.strokeStyle = cobalt
-  context.globalAlpha = opacity*.64
-  context.lineWidth = .46
-  context.strokeRect(x-1.45,y-1.45,2.9,2.9)
-  context.strokeStyle = ink
-  context.globalAlpha = opacity
-  context.lineWidth = .24
-  context.strokeRect(x-.92,y-.92,1.84,1.84)
-  dot(context,[x,y],.34,opacity)
+  const phase = elapsed % 20000 / 20000
+  const position = still ? .22 : reveal < 1 ? route : phase
+  const opacity = still || reveal < 1 ? .45 : .48*Math.min(1,phase/.025,(1-phase)/.035)
+  dot(context,boardWalker(position),.62,opacity)
 }
 
 const paintFrontier: Paint = (context, { elapsed, reveal: progress, pointer, still }) => {
@@ -186,12 +173,17 @@ function setupBackground(canvas: HTMLCanvasElement, draw: Paint, enabled: () => 
   let lastFrame: number | undefined
   let elapsed = 0
   let revealTime = 0
+  let lastPaintWasStill = false
+  let width = 0
+  let height = 0
+  const maxScale = matchMedia('(pointer: coarse)').matches ? 1.5 : 2
 
   function paint(still: boolean) {
-    const rect = canvas.getBoundingClientRect()
-    const scale = Math.min(devicePixelRatio,matchMedia('(pointer: coarse)').matches?1.5:2)
-    const width = Math.max(1,Math.round(rect.width*scale)), height = Math.max(1,Math.round(rect.height*scale))
-    if (canvas.width !== width || canvas.height !== height) {
+    if (!width || !height) return
+    const resized = canvas.width !== width || canvas.height !== height
+    if (still && lastPaintWasStill && !resized) return
+    lastPaintWasStill = still
+    if (resized) {
       canvas.width = width
       canvas.height = height
     }
@@ -201,9 +193,11 @@ function setupBackground(canvas: HTMLCanvasElement, draw: Paint, enabled: () => 
     context.fillStyle = context.strokeStyle = ink
     const reveal = still ? 1 : Math.min(revealTime/entranceDuration,1)
     const cursor = still ? undefined : getPointer()
-    const pointer: Point | undefined = cursor && [
-      (cursor[0]-rect.left)*100/rect.width, (cursor[1]-rect.top)*100/rect.height,
-    ]
+    let pointer: Point | undefined
+    if (cursor) {
+      const rect = canvas.getBoundingClientRect()
+      pointer = [(cursor[0]-rect.left)*100/rect.width, (cursor[1]-rect.top)*100/rect.height]
+    }
     draw(context,{ elapsed, reveal, pointer, still })
     context.restore()
   }
@@ -241,7 +235,12 @@ function setupBackground(canvas: HTMLCanvasElement, draw: Paint, enabled: () => 
     visible = entry.isIntersecting && entry.intersectionRatio > 0
     refresh()
   }, { threshold: [0,.0001] }).observe(section)
-  new ResizeObserver(refresh).observe(canvas)
+  new ResizeObserver(([entry]) => {
+    const scale = Math.min(devicePixelRatio,maxScale)
+    width = Math.round(entry.contentRect.width*scale)
+    height = Math.round(entry.contentRect.height*scale)
+    refresh()
+  }).observe(canvas)
   document.addEventListener('visibilitychange',refresh)
 
   return {

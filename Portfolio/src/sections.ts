@@ -18,6 +18,7 @@ type Entrance = {
   counter: HTMLElement
   number: string
   timeline?: gsap.core.Timeline
+  waitingForInk?: boolean
   splitWidth?: number
   split?: SplitText
 }
@@ -225,7 +226,18 @@ export function setupSections(
           const faded = Math.min(1, ratio - 3)
           opacity = contrast(blend(canvas, colors[role], faded), canvas) >= 3 ? faded : 0
         }
-        state.section.style.setProperty('--ink-' + role, String(opacity))
+        const token = '--ink-' + role
+        const value = String(opacity)
+        if (state.section.style.getPropertyValue(token) !== value) {
+          state.section.style.setProperty(token, value)
+        }
+        if (role === 'text' && opacity && state.waitingForInk) {
+          state.waitingForInk = false
+          const pending = state.timeline
+          requestAnimationFrame(() => {
+            if (state.timeline === pending) pending?.play()
+          })
+        }
       }
     }
     const ink = readable(next.text, canvas, 4.55)
@@ -311,9 +323,10 @@ export function setupSections(
     state.timeline?.kill()
     state.split?.revert()
     state.timeline = undefined
+    state.waitingForInk = false
     state.split = undefined
     gsap.set(state.body, { clearProps: 'opacity,transform' })
-    state.counter.textContent = state.number
+    if (state.counter.textContent !== state.number) state.counter.textContent = state.number
     state.section.dataset.entrance = 'settled'
   }
 
@@ -340,15 +353,39 @@ export function setupSections(
     }
 
     state.section.dataset.entrance = 'playing'
-    const timeline = gsap.timeline({ defaults: { ease: scrollEase }, onComplete: () => finish(state) })
+    const waitForInk = state.name === 'featured' && state.section.style.getPropertyValue('--ink-text') === '0'
+    state.waitingForInk = waitForInk
+    const timeline = gsap.timeline({
+      paused: waitForInk, defaults: { ease: scrollEase }, onComplete: () => finish(state),
+    })
     state.timeline = timeline
     const count = { value: 0 }
-    state.counter.textContent = '00'
+    const digits = state.counter.firstChild as Text
+    digits.data = '00'
     timeline.to(count, {
       value: Number(state.number), duration: 1.2, ease: 'none',
-      onUpdate: () => { state.counter.textContent = String(Math.round(count.value)).padStart(2, '0') },
+      onUpdate: () => {
+        const numeral = String(Math.floor(count.value)).padStart(2, '0')
+        if (digits.data !== numeral) digits.data = numeral
+      },
     }, 0)
 
+    if (state.name === 'featured') {
+      prepareTitle(state)
+      // Use the known offsets directly. Reading computed transforms in the
+      // color tween would flush layout just as the section becomes legible.
+      function slide(element: HTMLElement, amount: number, unit: '%' | 'px', start: number, duration: number) {
+        const position = { value: amount }
+        const apply = () => { element.style.transform = 'translateY(' + position.value + unit + ')' }
+        apply()
+        timeline.to(position, { value: 0, duration, onUpdate: apply }, start)
+      }
+      state.split!.lines.forEach((line, index) => {
+        if (line instanceof HTMLElement) slide(line,76,'%',.06 + index*.04,.54)
+      })
+      state.body.forEach((element, index) => slide(element,8,'px',.24 + index*.04,.44))
+      return
+    }
     if (state.name === 'hero') resolveHero()
     else if (state.name !== 'about') {
       prepareTitle(state)
@@ -396,14 +433,26 @@ export function setupSections(
       if (downwardTravel >= 8) root.setAttribute('data-header-hidden', '')
     }
   }
+  // Main resizes when a Featured title changes or the About text expands.
+  // Read the current geometry for entrances without refreshing every trigger
+  // during these interactions. Only the continuous parallax needs a new range.
+  let layoutChanged = false
+  let layoutFrame = 0
   window.addEventListener('scroll', () => {
     syncPalette()
     updateHeader()
+    if (layoutChanged) states.forEach(reveal)
   }, { passive: true })
   const refreshSections = new ResizeObserver(() => {
-    ScrollTrigger.refresh()
-    syncPalette()
-    updateHeader()
+    if (!ready || layoutFrame) return
+    layoutChanged = true
+    layoutFrame = requestAnimationFrame(() => {
+      layoutFrame = 0
+      parallax.refresh()
+      syncPalette()
+      updateHeader()
+      states.forEach(reveal)
+    })
   })
   refreshSections.observe(document.querySelector('main')!)
   return {

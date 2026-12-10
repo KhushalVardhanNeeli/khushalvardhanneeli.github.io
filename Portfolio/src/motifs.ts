@@ -15,13 +15,18 @@ function svgNode<K extends keyof SVGElementTagNameMap>(
 }
 
 function layer(svg: SVGSVGElement) {
-  const group = svgNode('g', { 'data-rise': '' })
+  const group = svgNode('g', {})
   svg.append(group)
   return group
 }
 
 function path(parent: SVGElement, d: string, attributes: Record<string, string | number>) {
-  parent.append(svgNode('path', { d, ...attributes }))
+  const kind = String(attributes.class)
+  const hasFill = /motif-(depth|surface|contour)/.test(kind)
+  const draw: Record<string, string | number> = kind === 'motif-cell' ? {} :
+    'stroke-dasharray' in attributes ? { 'data-line-fade': '' } :
+    hasFill ? { 'data-fill': '' } : { 'data-draw': '', pathLength: 1 }
+  parent.append(svgNode('path', { d, ...attributes, ...draw }))
 }
 
 const coordinates = (points: readonly Point[]) => points.map(([x,y]) => x + ' ' + y).join('L')
@@ -44,8 +49,10 @@ function hazard(svg: SVGSVGElement) {
   const corners = (x: number,y: number,size: number): Point[] =>
     [project(x,y),project(x+size,y),project(x+size,y+size),project(x,y+size)]
   path(board,'M'+coordinates(corners(0,0,100))+'Z',{ class:'motif-surface' })
+  const tiles = svgNode('g', { 'data-fill': '' })
+  board.append(tiles)
   hazardTerrain.forEach((row, y) => Array.from(row).forEach((tile, x) => {
-    if (tile !== '.') path(board,'M'+coordinates(corners(x*10,y*10,10))+'Z',{
+    if (tile !== '.') path(tiles,'M'+coordinates(corners(x*10,y*10,10))+'Z',{
       class:'motif-cell', 'fill-opacity':tile === '#' ? .20 : tile === 'v' ? .13 : .07,
     })
   }))
@@ -83,11 +90,11 @@ function evaluator(svg: SVGSVGElement) {
   footprints.forEach(([x,y,angle],index)=>{
     sites.append(svgNode('rect',{
       x:x-5,y:y-4,width:10,height:8,transform:'rotate('+angle+' '+x+' '+y+')',
-      class:index === 0 ? 'motif-selected' : 'motif-footprint',
+      class:index === 0 ? 'motif-selected' : 'motif-footprint', 'data-fill':'',
     }))
   })
   reticle(sites,54,69)
-  const rank = svgNode('text',{ x:62,y:68,'font-size':3.3,class:'motif-rank' })
+  const rank = svgNode('text',{ x:62,y:68,'font-size':3.3,class:'motif-rank','data-fill':'' })
   rank.textContent = '01'
   sites.append(rank)
 }
@@ -123,40 +130,55 @@ export function setupMotifs(host: HTMLElement, enabled: () => boolean) {
   const elements = new Map<FeaturedMotif,SVGSVGElement>()
   let active: SVGSVGElement | undefined
   let entered = false
-  let fade: gsap.core.Timeline | undefined
-  let rise: gsap.core.Timeline | undefined
+  let fade: gsap.core.Tween | undefined
+  let drawing: gsap.core.Timeline | undefined
+
+  function motifFor(name: FeaturedMotif) {
+    const existing = elements.get(name)
+    if (existing) return existing
+    const motif = createMotif(name)
+    elements.set(name, motif)
+    return motif
+  }
+
+  // Prepare offscreen geometry in separate idle callbacks so the first picker
+  // click only updates the project and crossfades the selected SVG.
+  for (const name of ['evaluator', 'mapping'] as const) {
+    if ('requestIdleCallback' in window) requestIdleCallback(() => motifFor(name))
+  }
 
   function settle() {
-    rise?.kill()
-    rise = undefined
+    drawing?.kill()
+    drawing = undefined
     if (!active) return
-    for (const layer of active.querySelectorAll<SVGGElement>('[data-rise]')) {
-      layer.removeAttribute('transform')
-      layer.style.removeProperty('opacity')
+    for (const line of active.querySelectorAll('[data-draw]')) {
+      line.removeAttribute('stroke-dasharray')
+      line.removeAttribute('stroke-dashoffset')
     }
+    for (const part of active.querySelectorAll('[data-fill],[data-line-fade]')) part.removeAttribute('opacity')
     active.dataset.drawState = 'settled'
   }
 
-  function spring() {
+  function draw() {
     if (!active || active.dataset.drawState) return
     if (!enabled()) {
       settle()
       return
     }
-    const layers = active.querySelectorAll('[data-rise]')
+    const lines = Array.from(active.querySelectorAll('[data-draw]'))
+    const fills = Array.from(active.querySelectorAll('[data-fill]'))
+    const dashed = active.querySelector('[data-line-fade]')
+    for (const line of lines) {
+      line.setAttribute('stroke-dasharray', '1 1')
+      line.setAttribute('stroke-dashoffset', '1')
+    }
+    for (const fill of fills) fill.setAttribute('opacity', '0')
+    dashed?.setAttribute('opacity', '0')
     active.dataset.drawState = 'playing'
-    rise = gsap.timeline({ onComplete:settle })
-    // All layers translate in SVG user units. Writing the known matrix directly
-    // avoids measuring every layer's bounding box on the first Featured frame.
-    layers.forEach((layer, index) => {
-      const pos = { y:39 }
-      layer.setAttribute('transform','translate(0 39)')
-      rise!.to(pos,{
-        y:0, duration:.94, ease:'back.out(1.16)',
-        onUpdate:()=>layer.setAttribute('transform','translate(0 '+pos.y+')'),
-      },index*.085)
-    })
-    rise.fromTo(layers,{ opacity:0 },{ opacity:1,duration:.42,ease:scrollEase,stagger:.085 },0)
+    drawing = gsap.timeline({ onComplete: settle })
+    drawing.to(fills, { attr: { opacity: 1 }, duration: .58, stagger: { amount: .48 }, ease: 'none' }, .06)
+      .to(lines, { attr: { 'stroke-dashoffset': 0 }, duration: .85, stagger: { amount: .25 }, ease: 'none' }, .07)
+    if (dashed) drawing.to(dashed, { attr: { opacity: 1 }, duration: 1, ease: 'none' }, .07)
   }
 
   function keepOnlyActive() {
@@ -168,27 +190,35 @@ export function setupMotifs(host: HTMLElement, enabled: () => boolean) {
 
   return {
     select(name: FeaturedMotif) {
-      const motif = elements.get(name) ?? createMotif(name)
-      elements.set(name,motif)
+      const motif = motifFor(name)
       if (motif === active) return
       const previous = active
-      if (rise) settle()
+      if (drawing) settle()
       fade?.kill()
       active = motif
       if (!host.contains(motif)) {
-        if (previous && entered && enabled()) gsap.set(motif,{ opacity:0 })
+        if (previous && entered && enabled()) motif.style.opacity = '0'
         host.append(motif)
       }
       if (previous && entered && enabled()) {
-        const outgoing = [...host.children].filter(element => element !== motif)
-        fade = gsap.timeline({ defaults:{ duration:.6,ease:scrollEase }, onComplete:keepOnlyActive })
-        fade.to(outgoing,{ opacity:0 },0).to(motif,{ opacity:1 },0)
+        const layers = [...host.querySelectorAll<SVGSVGElement>('.feature-motif')].map(element => ({
+          element, from: Number(element.style.opacity || 1), to: Number(element === motif),
+        }))
+        const mix = { value: 0 }
+        fade = gsap.to(mix, {
+          value: 1, duration: .6, ease: scrollEase, onComplete: keepOnlyActive,
+          onUpdate: () => {
+            for (const { element, from, to } of layers) {
+              element.style.opacity = String(from + (to - from)*mix.value)
+            }
+          },
+        })
       } else keepOnlyActive()
-      if (entered) spring()
+      if (entered) draw()
     },
     enter() {
       entered = true
-      spring()
+      draw()
     },
     refreshMotion() {
       if (!enabled()) {

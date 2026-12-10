@@ -19,3 +19,6 @@
 .env.*
 *.pem
 *.key
+
+!/Portfolio/tools/verify_motion.py
+!/Portfolio/tools/MOTION-CHECK.md

@@ -1,3 +1,12 @@
+# Pattern and motion restoration
+
+- [x] Step 1. Implement the motion verifier and run the baseline in both themes at 390×844 and 1440×900.
+- [x] Step 2. Compare historical builds and screenshots, and bisect the regression.
+- [x] Step 3. Restore About, Featured and Contact motion over the flat backdrop.
+- [x] Step 4. Pass the motion and color checks, including entrance input modes, three times in succession.
+- [x] Step 5. Pass the quality gate, theme and text checks, Lighthouse and 4× CPU check.
+- [ ] Step 6. Publish by fast-forward, check Pages, verify live motion and color, and provide captures.
+
 # Section color transitions
 
 - [x] Reproduce the bands with a five-by-thirty pixel grid in both directions, themes and viewport sizes.

@@ -122,8 +122,10 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--url')
     parser.add_argument('--build',action='store_true',help='Build the checked-out source before testing locally.')
+    parser.add_argument('--no-build',dest='build',action='store_false',help='Use the existing production build.')
     parser.add_argument('--out',type=Path,default=SITE/'screenshots'/'color-check')
     parser.add_argument('--modes-only',action='store_true')
+    parser.set_defaults(build=False)
     args=parser.parse_args()
     if args.build and not args.url:
         subprocess.run([shutil.which('pnpm') or 'pnpm','build'],cwd=SITE,check=True)
