@@ -24,7 +24,7 @@ The motion is optional. The site respects reduced motion, and there's an Animati
 | Work | Obsidian `#0A0A0A` in both modes |
 | Contact | Cobalt `#3A5DAE` in light mode, deeper cobalt `#34539C` in dark mode |
 
-I wanted the colors to change as you scroll without a seam between sections. One fixed backdrop blends between section colors in OKLCH. The text keeps its own color, and the transition waits until the backdrop gives it enough contrast before fading it in. Orange shows up again on the Work filter and the current internship's route marker.
+I wanted the colors to change as you scroll without a seam between sections. One fixed backdrop blends between section colors in OKLCH. The text keeps its own color as you scroll. If two sections need different contrast, the backdrop blends between them in the space between their text. Orange shows up again on the Work filter and the current internship's route marker.
 
 ## Run it locally
 
@@ -46,3 +46,4 @@ Run `pnpm build` from `Portfolio/` to type-check the site and build `Portfolio/d
 - **Dec 9, 2026.** Rebuilt the About entrance around the recorded Hazard Grid route. The cells arrive diagonally, the route draws behind the copy, and the portrait comes in with a stepped edge. Experience draws its lines and square nodes one internship at a time as the rows come into view. Checked both themes, the phone sequence, and both ways to turn motion off.
 - **Dec 9, 2026.** Brightened the Featured green and changed the safe cells in Hazard Grid Pathfinding to `#50E635`. Checked the colors and playable board in both themes on phone and desktop.
 - **Dec 9, 2026.** Rebuilt Featured with layered jade artwork. The project terrain rises and settles as you enter the section, and the three projects still have their own backgrounds. Checked the spring, project switcher, and game at seven viewport sizes in both themes, plus both ways to turn motion off.
+- **Dec 10, 2026.** Fixed text briefly vanishing when scrolling between sections. Checked scrolls in both directions, quick reversals, and jumps in both themes on phone, landscape, and desktop.
