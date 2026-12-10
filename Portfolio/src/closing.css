@@ -99,9 +99,9 @@
   align-items:center;
   min-height:calc(56px + env(safe-area-inset-bottom,0px));
   padding:16px var(--edge) calc(16px + env(safe-area-inset-bottom,0px));
-  border-top:1px solid var(--neutral-rule);
-  background:var(--credit-surface);
-  color:var(--neutral-text);
+  border-top:1px solid var(--contact-rule);
+  background:var(--contact-canvas);
+  color:var(--contact-text);
 }
 .credit-bar p{margin:0;font:400 14px/1.4 Bricolage,sans-serif}
 
