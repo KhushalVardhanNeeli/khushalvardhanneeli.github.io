@@ -5,7 +5,9 @@
 - [x] Step 3. Restore About, Featured and Contact motion over the flat backdrop.
 - [x] Step 4. Pass the motion and color checks, including entrance input modes, three times in succession.
 - [x] Step 5. Pass the quality gate, theme and text checks, Lighthouse and 4× CPU check.
-- [ ] Step 6. Publish by fast-forward, check Pages, verify live motion and color, and provide captures.
+- [x] Step 6. Publish by fast-forward, check Pages, verify live motion and color, and provide captures.
+
+Motion release c197758 passed both verifiers on the public site. Pages and the non-blocking artifact check completed successfully. [Pages run](https://github.com/KhushalVardhanNeeli/khushalvardhanneeli.github.io/actions/runs/48672450820) · [Color and motion artifacts](https://github.com/KhushalVardhanNeeli/khushalvardhanneeli.github.io/actions/runs/48672543671)
 
 # Section color transitions
 
