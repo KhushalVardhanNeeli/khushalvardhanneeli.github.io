@@ -188,9 +188,13 @@ export function setupSections(
     // The blend sits in the space between sections. All copy lies beyond the
     // 72px edge on either side and keeps its own contrast as the page moves.
     const edge = 72
-    const stops = states.flatMap(state => {
-      const { top, bottom } = state.section.getBoundingClientRect()
-      if (bottom < -edge || top > innerHeight + edge) return []
+    const bounds = states.map(({ section }) => section.getBoundingClientRect())
+    const box = footer.getBoundingClientRect()
+    const stops = states.flatMap((state, index) => {
+      const { top, bottom } = bounds[index]
+      const nearViewport = bottom >= -edge && top <= innerHeight + edge
+      state.section.toggleAttribute('data-shared-backdrop', nearViewport)
+      if (!nearViewport) return []
       const colors = guardPalettes.get(state.name) ?? readPalette(state.name)
       guardPalettes.set(state.name, colors)
       const color = legibleCanvas(next.canvas, colors)
@@ -201,7 +205,6 @@ export function setupSections(
       ? 'linear-gradient(in srgb, ' + stops.map(({y,color}) => cssColor(color) + ' ' + y + 'px').join(', ') + ')'
       : ''
 
-    const box = footer.getBoundingClientRect()
     const y = box.top + box.height / 2
     const after = stops.findIndex(stop => stop.y >= y)
     const left = stops[after < 0 ? stops.length - 1 : Math.max(0, after - 1)]

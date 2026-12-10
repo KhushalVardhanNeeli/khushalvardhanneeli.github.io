@@ -121,7 +121,8 @@ footer :is(#motion,.location){font-size:10px;letter-spacing:.08em}
 
 #site-backdrop{position:fixed;inset:0;background:var(--canvas);pointer-events:none}
 body::before{background-color:var(--grain-tint,transparent);background-blend-mode:soft-light}
-[data-section]{color:var(--text);background:transparent}
+[data-section]{color:var(--text);background-color:var(--canvas)}
+[data-section][data-shared-backdrop]{background-color:transparent}
 [data-section] :is(h1,h2,p){width:fit-content}
 .period.letter{display:inline}
 [data-section] #filters button[aria-pressed=true]{color:#0a0a0a;opacity:1}
