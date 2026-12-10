@@ -152,6 +152,7 @@ export function setupSections(
   const root = document.documentElement
   const backdrop = document.getElementById('site-backdrop')!
   const footer = document.querySelector('footer')!
+  const scrollbar = document.querySelector('.page-scroll-ui')!
   const states: Entrance[] = Array.from(document.querySelectorAll<HTMLElement>('[data-section]'), section => {
     const family=section.dataset.section==='hero'?'neutral':section.dataset.section
     for(const token of colorNames){
@@ -190,6 +191,9 @@ export function setupSections(
     const edge = 72
     const bounds = states.map(({ section }) => section.getBoundingClientRect())
     const box = footer.getBoundingClientRect()
+    const markers = Array.from(scrollbar.querySelectorAll('button'), button => ({
+      button, bounds: button.getBoundingClientRect(),
+    }))
     const stops = states.flatMap((state, index) => {
       const { top, bottom } = bounds[index]
       const nearViewport = bottom >= -edge && top <= innerHeight + edge
@@ -205,14 +209,23 @@ export function setupSections(
       ? 'linear-gradient(in srgb, ' + stops.map(({y,color}) => cssColor(color) + ' ' + y + 'px').join(', ') + ')'
       : ''
 
-    const y = box.top + box.height / 2
-    const after = stops.findIndex(stop => stop.y >= y)
-    const left = stops[after < 0 ? stops.length - 1 : Math.max(0, after - 1)]
-    const right = stops[after]
-    let canvas = left?.color ?? next.canvas
-    if (left && right && right.y > left.y) {
-      canvas = blend(left.color, right.color, (y - left.y) / (right.y - left.y))
+    function canvasAt(y: number) {
+      const after = stops.findIndex(stop => stop.y >= y)
+      const left = stops[after < 0 ? stops.length - 1 : Math.max(0, after - 1)]
+      const right = stops[after]
+      if (left && right && right.y > left.y) {
+        return blend(left.color, right.color, (y - left.y) / (right.y - left.y))
+      }
+      return left?.color ?? next.canvas
     }
+
+    for (const { button, bounds } of markers) {
+      if (!bounds.height) continue
+      const background = canvasAt(bounds.top + bounds.height / 2)
+      const ink = contrast(black, background) >= contrast(white, background) ? '#000' : '#fff'
+      button.style.setProperty('--scrollbar-marker-ink', ink)
+    }
+    const canvas = canvasAt(box.top + box.height / 2)
     const inverse = canvas.map(channel => 255 - channel) as RGB
     const blendFooter = contrast(inverse, canvas) >= 4.55
     root.style.setProperty('--footer-blend', blendFooter ? 'difference' : 'normal')
@@ -380,6 +393,9 @@ export function setupSections(
     updateHeader()
   })
   refreshSections.observe(document.querySelector('main')!)
+  scrollbar.addEventListener('transitionend', event => {
+    if (event.target === scrollbar && palette) paintBackdrop(palette)
+  })
   syncPalette()
 
   return {
