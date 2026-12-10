@@ -28,6 +28,7 @@
   width:min(100%,320px);
   height:auto;
   display:block;
+  --image-placeholder:#353b4c;
 }
 [data-motion=on] .about-portrait[data-portrait-motion=waiting]{clip-path:polygon(0 0,0 0,0 0,0 0,0 0,0 0)}
 [data-motion=on] .about-portrait[data-portrait-motion=playing]{
@@ -103,7 +104,7 @@
   background:var(--contact-canvas);
   color:var(--contact-text);
 }
-.credit-bar p{margin:0;font:400 14px/1.4 Bricolage,sans-serif}
+.credit-bar p{margin:0;font:400 14px/1.4 Bricolage,BricolageFallback,sans-serif}
 
 
 @media(max-width:700px){

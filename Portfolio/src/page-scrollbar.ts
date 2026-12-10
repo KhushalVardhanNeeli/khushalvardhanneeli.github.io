@@ -1,5 +1,3 @@
-import './page-scrollbar.css'
-
 export function setupPageScrollbar(scrollTo:(target:number|HTMLElement, immediate?:boolean)=>void){
   const root=document.documentElement
   const track=document.querySelector<HTMLElement>('#page-scrollbar')!

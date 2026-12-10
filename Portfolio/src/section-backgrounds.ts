@@ -189,7 +189,7 @@ function setupBackground(canvas: HTMLCanvasElement, draw: Paint, enabled: () => 
 
   function paint(still: boolean) {
     const rect = canvas.getBoundingClientRect()
-    const scale = Math.min(devicePixelRatio,2)
+    const scale = Math.min(devicePixelRatio,matchMedia('(pointer: coarse)').matches?1.5:2)
     const width = Math.max(1,Math.round(rect.width*scale)), height = Math.max(1,Math.round(rect.height*scale))
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width
@@ -252,7 +252,7 @@ function setupBackground(canvas: HTMLCanvasElement, draw: Paint, enabled: () => 
 
 export function setupSectionBackgrounds(enabled: () => boolean) {
   let pointer: Point | undefined
-  window.addEventListener('pointermove',event => {
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) window.addEventListener('pointermove',event => {
     if (event.pointerType !== 'touch') pointer = [event.clientX,event.clientY]
   },{ passive: true })
   document.documentElement.addEventListener('pointerleave',() => { pointer = undefined })
