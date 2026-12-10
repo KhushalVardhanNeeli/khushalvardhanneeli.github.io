@@ -12,3 +12,4 @@
 - Iteration 8: 40/40 boundaries and every available input passed, including desktop drag and marker, both phone reloads, and all anchor first frames. The isolated 4x stress test still found a 60 ms first Featured entrance. Removed synchronous SVG transform measurement while preserving its spring and stagger.
 - Performance follow-up: remaining entrance tasks measured 51–62 ms. Moved line-mask preparation to idle time, revalidated it at entry, and replaced per-frame canvas readback with direct OKLCH conversion and hue-preserving sRGB gamut mapping.
 - Final candidate passed three consecutive complete color runs. The 4x CPU check recorded zero long tasks during 20 section transitions.
+- Release 461e974: Pages run 48661683901 succeeded. The live URL passed all 40 boundary cases and all input checks. Mobile Lighthouse scored 100 in both themes. Theme, game, credit, responsive layout and Slow 4G gates passed.

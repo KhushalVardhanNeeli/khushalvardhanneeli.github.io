@@ -5,8 +5,8 @@
 - [x] Replace spatial blending with a single flat backdrop.
 - [x] Pass the full color matrix three consecutive times.
 - [x] Verify wheel, touch, keyboard, navigation, scrollbar, reversal, resize, theme, history and anchors.
-- [ ] Pass existing quality, theme, Lighthouse and throttled-scroll checks.
-- [ ] Publish by fast-forward and rerun the pixel check on Pages.
+- [x] Pass existing quality, theme, Lighthouse and throttled-scroll checks.
+- [x] Publish by fast-forward and rerun the pixel check on Pages.
 
 # Pages, responsive images, and portfolio quality
 
