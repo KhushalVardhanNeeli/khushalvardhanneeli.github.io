@@ -5,7 +5,7 @@ h2{margin:0;font-size:clamp(2.25rem,6vw,5rem);font-weight:780;line-height:.92;le
 [data-motion=on] [data-entrance=waiting] .feature-motifs{visibility:hidden}
 .feature-motif{
  position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible;
- pointer-events:none;font-family:JetBrains,JetBrainsFallback,monospace;
+ pointer-events:none;font-family:var(--mono-font);
 }
 .motif-depth{fill:#002718;fill-opacity:.48}
 .motif-surface{fill:#1fba67;fill-opacity:.10;stroke:#77edac;stroke-opacity:.25;stroke-width:.45}
@@ -128,9 +128,9 @@ dialog.game-overlay{
 .game-overlay .playable>p:first-child{grid-area:rules}
 .game-overlay .play-board{grid-area:board;display:block;width:100%;height:auto;max-width:none;background:#292d2a}
 .game-overlay .source-link{grid-area:link;margin:0;width:fit-content;color:#ff976a}
-.game-overlay .game-state{grid-area:state;font:400 12px/1.55 JetBrains,JetBrainsFallback,monospace;color:#fff}
+.game-overlay .game-state{grid-area:state;font:400 12px/1.55 var(--mono-font);color:#fff}
 .game-overlay .play-controls{grid-area:controls;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0}
-.game-overlay .play-controls button{font:400 12px/1.3 JetBrains,JetBrainsFallback,monospace;min-height:42px;padding:2px;color:#fff}
+.game-overlay .play-controls button{font:400 12px/1.3 var(--mono-font);min-height:42px;padding:2px;color:#fff}
 .game-overlay [data-step=Up]{grid-column:2;grid-row:1}
 .game-overlay [data-step=Left]{grid-column:1;grid-row:2}
 .game-overlay [data-step=Down]{grid-column:2;grid-row:2}

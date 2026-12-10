@@ -52,6 +52,20 @@ export default defineConfig(({command}) => {
           this.emitFile({type:'asset',fileName:`assets/${name}`,source:readFileSync(new URL(`./assets/${name}`,import.meta.url))})
         }
       },
+    }, {
+      name: 'portfolio-local-preview',
+      apply: 'build',
+      generateBundle: {
+        order: 'post',
+        handler(_options, bundle) {
+          const html = bundle['index.html']
+          if (html?.type !== 'asset' || typeof html.source !== 'string') throw new Error('Missing portfolio index')
+          html.source = html.source
+            .replace('rel="stylesheet" crossorigin', 'rel="stylesheet"')
+            .replace(/<link rel="preload" href="([^"]+\.woff2)" as="font" type="font\/woff2" crossorigin>/,
+              (_, href: string) => `<script>if(location.protocol!=='file:'){document.head.append(Object.assign(document.createElement('link'),{rel:'preload',href:${JSON.stringify(href)},as:'font',type:'font/woff2',crossOrigin:'anonymous'}))}</script>`)
+        },
+      },
     }],
   }
 })
