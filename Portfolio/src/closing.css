@@ -210,4 +210,3 @@ nav a{white-space:nowrap}
 }
 
 @media(max-width:767px){nav a[href="#experience"]{display:none}}
-.timeline-chips a{opacity:var(--ink-hover,1)}

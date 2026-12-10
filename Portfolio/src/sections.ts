@@ -57,6 +57,24 @@ const contrast = (a:RGB,b:RGB) => {
   return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)
 }
 
+// Keep the ink fixed. If the shared color is too close to any of the section's
+// ink colors, keep just enough of the section's own canvas behind its content.
+function legibleCanvas(shared: RGB, section: Palette): RGB {
+  const inks = [section.text, section.muted, section.hover, section.period]
+  const isLegible = (canvas: RGB) => inks.every(ink => contrast(ink, canvas) >= 4.55)
+  if (isLegible(shared)) return shared
+
+  let low = 0
+  let high = 1
+  for (let index = 0; index < 8; index++) {
+    const mix = (low + high) / 2
+    const candidate = blend(shared, section.canvas, mix)
+    if (isLegible(candidate)) high = mix
+    else low = mix
+  }
+  return blend(shared, section.canvas, high)
+}
+
 // Canvas resolves the browser's OKLCH interpolation into the same sRGB gamut used
 // for the contrast check and the dot renderer. Only a single pixel is read per frame.
 const colorContext=document.createElement('canvas').getContext('2d',{willReadFrequently:true})!
@@ -132,6 +150,8 @@ export function setupSections(
   revealMotifs: Partial<Record<string, () => void>>,
 ) {
   const root = document.documentElement
+  const backdrop = document.getElementById('site-backdrop')!
+  const footer = document.querySelector('footer')!
   const states: Entrance[] = Array.from(document.querySelectorAll<HTMLElement>('[data-section]'), section => {
     const family=section.dataset.section==='hero'?'neutral':section.dataset.section
     for(const token of colorNames){
@@ -164,35 +184,55 @@ export function setupSections(
     return { ...colors, grain: Number(css.getPropertyValue('--' + family + '-grain')) }
   }
 
-  function paint(next: Palette, settled = true) {
-    palette = next
-    for (const state of states) {
+  function paintBackdrop(next: Palette) {
+    // The blend sits in the space between sections. All copy lies beyond the
+    // 72px edge on either side and keeps its own contrast as the page moves.
+    const edge = 72
+    const stops = states.flatMap(state => {
+      const { top, bottom } = state.section.getBoundingClientRect()
+      if (bottom < -edge || top > innerHeight + edge) return []
       const colors = guardPalettes.get(state.name) ?? readPalette(state.name)
       guardPalettes.set(state.name, colors)
-      for (const role of ['text', 'muted', 'hover', 'period'] as const) {
-        const ratio = contrast(colors[role], next.canvas)
-        const opacity = settled ? Number(ratio >= 4.5) : Math.max(0, Math.min(1, (ratio - 3) / .75))
-        state.section.style.setProperty('--ink-' + role, String(opacity))
-      }
+      const color = legibleCanvas(next.canvas, colors)
+      return [{ y: top + edge, color }, { y: bottom - edge, color }]
+    })
+    const sharedColor = cssColor(next.canvas)
+    backdrop.style.backgroundImage = stops.some(({color}) => cssColor(color) !== sharedColor)
+      ? 'linear-gradient(in srgb, ' + stops.map(({y,color}) => cssColor(color) + ' ' + y + 'px').join(', ') + ')'
+      : ''
+
+    const box = footer.getBoundingClientRect()
+    const y = box.top + box.height / 2
+    const after = stops.findIndex(stop => stop.y >= y)
+    const left = stops[after < 0 ? stops.length - 1 : Math.max(0, after - 1)]
+    const right = stops[after]
+    let canvas = left?.color ?? next.canvas
+    if (left && right && right.y > left.y) {
+      canvas = blend(left.color, right.color, (y - left.y) / (right.y - left.y))
     }
+    const inverse = canvas.map(channel => 255 - channel) as RGB
+    const blendFooter = contrast(inverse, canvas) >= 4.55
+    root.style.setProperty('--footer-blend', blendFooter ? 'difference' : 'normal')
+    root.style.setProperty('--footer-ink', blendFooter ? '#fff' : cssColor(readable(next.text, canvas, 4.55)))
+    // Blending the canvas color over itself gives dark ink on saturated light sections.
+    const blendPhoneDark = !blendFooter && contrast(black, canvas) >= 4.55
+    root.style.setProperty('--phone-footer-blend', blendPhoneDark ? 'difference' : 'var(--footer-blend)')
+    root.style.setProperty('--phone-footer-ink', blendPhoneDark ? cssColor(canvas) : 'var(--footer-ink)')
+  }
+
+  function paint(next: Palette) {
+    palette = next
     for (const key of ['canvas', 'surface', 'rule'] as const) root.style.setProperty('--' + key, cssColor(next[key]))
     const ink = readable(next.text, next.canvas, 4.55)
     root.style.setProperty('--text', cssColor(ink))
     root.style.setProperty('--scrollbar-marker-ink', contrast(black, next.canvas) >= contrast(white, next.canvas) ? '#000' : '#fff')
-    const inverse = next.canvas.map(channel => 255 - channel) as RGB
-    const blendFooter = contrast(inverse, next.canvas) >= 4.55
-    root.style.setProperty('--footer-blend', blendFooter ? 'difference' : 'normal')
-    root.style.setProperty('--footer-ink', blendFooter ? '#fff' : cssColor(ink))
-    // Blending the canvas color over itself gives dark ink on saturated light sections.
-    const blendPhoneDark = !blendFooter && contrast(black, next.canvas) >= 4.55
-    root.style.setProperty('--phone-footer-blend', blendPhoneDark ? 'difference' : 'var(--footer-blend)')
-    root.style.setProperty('--phone-footer-ink', blendPhoneDark ? cssColor(next.canvas) : 'var(--footer-ink)')
     root.style.setProperty('--muted', cssColor(readable(next.muted, next.canvas, 4.5)))
     root.style.setProperty('--hover', cssColor(readable(next.hover, next.canvas, 4.55)))
     root.style.setProperty('--period', cssColor(readable(next.period, next.canvas, 4.55)))
     root.style.setProperty('--grain', String(next.grain))
     root.style.setProperty('--grain-tint', cssColor(next.rule))
     root.style.setProperty('--dots', cssColor(ink))
+    paintBackdrop(next)
     tintDots(cssColor(ink))
   }
 
@@ -217,7 +257,7 @@ export function setupSections(
         colors.canvas=detour
           ? t<.5?interpolateCanvas(from.canvas,darker,t*2):interpolateCanvas(darker,to.canvas,(t-.5)*2)
           : interpolateCanvas(from.canvas,to.canvas,t)
-        paint({ ...colors, grain: from.grain + (to.grain - from.grain) * progress.value }, progress.value === 1)
+        paint({ ...colors, grain: from.grain + (to.grain - from.grain) * progress.value })
       },
     })
   }
@@ -326,9 +366,14 @@ export function setupSections(
       if (downwardTravel >= 8) root.setAttribute('data-header-hidden', '')
     }
   }
-  window.addEventListener('scroll',()=>{syncPalette();updateHeader()},{passive:true})
+  window.addEventListener('scroll', () => {
+    syncPalette()
+    if (palette) paintBackdrop(palette)
+    updateHeader()
+  }, { passive: true })
   const refreshSections = new ResizeObserver(() => {
     ScrollTrigger.refresh()
+    if (palette) paintBackdrop(palette)
     updateHeader()
   })
   refreshSections.observe(document.querySelector('main')!)
