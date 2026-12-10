@@ -23,18 +23,17 @@ type Entrance = {
 
 const white: RGB = [255, 255, 255]
 const black: RGB = [0, 0, 0]
-const weights = [.2126, .7152, .0722]
+const linear = Array.from({length:256}, (_, channel) => {
+  const intensity = channel / 255
+  return intensity <= .04045 ? intensity / 12.92 : ((intensity + .055) / 1.055) ** 2.4
+})
 const rgb = (value: string) => gsap.utils.splitColor(value.trim()).slice(0, 3) as RGB
 const blend = (a: RGB, b: RGB, progress: number) =>
   a.map((channel, index) => Math.round(channel + (b[index] - channel) * progress)) as RGB
 const cssColor = (color: RGB) => 'rgb(' + color.join(', ') + ')'
 
-function luminance(color: RGB) {
-  return color.reduce((total, channel, index) => {
-    const intensity = channel / 255
-    const linear = intensity <= .04045 ? intensity / 12.92 : ((intensity + .055) / 1.055) ** 2.4
-    return total + linear * weights[index]
-  }, 0)
+function luminance([red, green, blue]: RGB) {
+  return linear[red] * .2126 + linear[green] * .7152 + linear[blue] * .0722
 }
 
 function readable(color: RGB, background: RGB, minimum: number): RGB {
@@ -60,8 +59,11 @@ const contrast = (a:RGB,b:RGB) => {
 // Keep the ink fixed. If the shared color is too close to any of the section's
 // ink colors, keep just enough of the section's own canvas behind its content.
 function legibleCanvas(shared: RGB, section: Palette): RGB {
-  const inks = [section.text, section.muted, section.hover, section.period]
-  const isLegible = (canvas: RGB) => inks.every(ink => contrast(ink, canvas) >= 4.55)
+  const inks = [section.text, section.muted, section.hover, section.period].map(ink => luminance(ink) + .05)
+  const isLegible = (canvas: RGB) => {
+    const backing = luminance(canvas) + .05
+    return inks.every(ink => Math.max(ink, backing) >= Math.min(ink, backing) * 4.55)
+  }
   if (isLegible(shared)) return shared
 
   let low = 0
@@ -238,6 +240,7 @@ export function setupSections(
 
   function paint(next: Palette) {
     palette = next
+    paintBackdrop(next)
     for (const key of ['canvas', 'surface', 'rule'] as const) root.style.setProperty('--' + key, cssColor(next[key]))
     const ink = readable(next.text, next.canvas, 4.55)
     root.style.setProperty('--text', cssColor(ink))
@@ -248,7 +251,6 @@ export function setupSections(
     root.style.setProperty('--grain', String(next.grain))
     root.style.setProperty('--grain-tint', cssColor(next.rule))
     root.style.setProperty('--dots', cssColor(ink))
-    paintBackdrop(next)
     tintDots(cssColor(ink))
   }
 
@@ -344,10 +346,6 @@ export function setupSections(
 
   states.forEach(state => {
     const { section } = state
-    ScrollTrigger.create({
-      trigger: section, start: 'top 65%', end: 'bottom 65%',
-      onToggle: () => syncPalette(), onRefresh: () => syncPalette(),
-    })
     const threshold = () => Math.min(section.offsetHeight, innerHeight) * .35
     ScrollTrigger.create({
       trigger: section, start: () => 'top bottom-=' + threshold(), end: () => 'bottom top+=' + threshold(),
@@ -389,6 +387,7 @@ export function setupSections(
   }, { passive: true })
   const refreshSections = new ResizeObserver(() => {
     ScrollTrigger.refresh()
+    syncPalette()
     if (palette) paintBackdrop(palette)
     updateHeader()
   })
@@ -396,7 +395,6 @@ export function setupSections(
   scrollbar.addEventListener('transitionend', event => {
     if (event.target === scrollbar && palette) paintBackdrop(palette)
   })
-  syncPalette()
 
   return {
     ready() {

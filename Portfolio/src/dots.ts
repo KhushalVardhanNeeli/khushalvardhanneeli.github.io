@@ -142,14 +142,14 @@ export function setupDots(canvas: HTMLCanvasElement, motionEnabled: () => boolea
   function resize() {
     width = canvas.clientWidth
     height = canvas.clientHeight
-    const ratio = Math.min(devicePixelRatio, 2)
+    const ratio = Math.min(devicePixelRatio, coarse.matches ? 1.5 : 2)
     canvas.width = Math.round(width * ratio)
     canvas.height = Math.round(height * ratio)
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
     wake()
   }
 
-  window.addEventListener('pointermove', event => {
+  if (!coarse.matches) window.addEventListener('pointermove', event => {
     if (event.pointerType === 'touch') return
     pointer = { x: event.clientX, y: event.clientY }
     wake()

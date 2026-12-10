@@ -1,17 +1,10 @@
 import { animate } from 'motion'
 import { projects, type Project } from './projects'
 import type { FeaturedMotif } from './motifs'
-import './project-index.css'
 import {loadGame} from './load-game'
+import {forgetImage,makeImage,setImage,warmImage} from './images'
 
 const byId=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
-function makeImage(src:string,alt='',lazy=false){
-  const image=new Image()
-  if(lazy) image.loading='lazy'
-  image.decoding='async'
-  image.src=src; image.alt=alt; image.draggable=false
-  return image
-}
 export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMotif)=>void,setGameOpen:(open:boolean)=>void){
   const catalog=byId('catalog'),filters=byId('filters'),detail=byId<HTMLDialogElement>('project-detail')
   let selected='All',view='list'
@@ -35,6 +28,8 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
     const source=document.createElement('a')
     source.href=project.repo;source.className='source-link';source.textContent='View repository ↗'
     body.append(source)
+    detail.setAttribute('aria-labelledby','detail-title')
+    detail.inert=false
     detail.showModal();detail.scrollTop=0;byId('detail-close').focus()
     if(project.playable){
       const host=body.querySelector<HTMLElement>('.playable')!
@@ -49,10 +44,14 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
   }
   detail.addEventListener('close',()=>{
     cleanup?.();cleanup=undefined
+    detail.inert=true
+    detail.removeAttribute('aria-labelledby')
+    const image=detail.querySelector('img')
+    if(image) forgetImage(image)
+    byId('detail-body').replaceChildren()
     if(detail.classList.contains('game-overlay')){
       detail.classList.remove('game-overlay')
       detail.removeAttribute('aria-modal')
-      byId('detail-body').replaceChildren()
       setGameOpen(false)
     }
     opener?.focus({preventScroll:true})
@@ -72,6 +71,14 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
     return link
   }
   const section=byId('featured')
+  const frontFrame=section.querySelector('.frame-front')!
+  const backFrame=section.querySelector('.frame-back')!
+  function updateFrame(frame: Element, media: Project['thumbnail'], alt: string, limit?: number) {
+    const image=frame.querySelector('img')
+    if(!image) { frame.append(makeImage(media,alt,limit));return }
+    image.alt=alt
+    setImage(image,media,limit)
+  }
   function showFeature(index:number){
     featuredIndex=(index+featured.length)%featured.length
     const project=featured[featuredIndex],media=project.feature!
@@ -82,30 +89,46 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
     byId('featured-description').textContent=project.sentence+' '+project.credit
     byId('open-feature').textContent=project.playable?'Play the grid':'Explore project'
     byId('open-feature').onclick=()=>open(project,byId('open-feature'))
-    section.querySelector('.frame-front')!.replaceChildren(makeImage(media.front,media.legend.split(' / ')[1],true))
-    section.querySelector('.frame-back')!.replaceChildren(makeImage(media.back,media.legend.split(' / ')[0],true))
+    updateFrame(frontFrame,media.front,media.legend.split(' / ')[1])
+    updateFrame(backFrame,media.back,media.legend.split(' / ')[0],768)
     section.querySelector('figcaption')!.textContent=media.legend
     byId('feature-count').textContent=(featuredIndex+1)+' / '+featured.length
     selectMotif(media.motif)
   }
   showFeature(0)
+  const nearFeatured = new IntersectionObserver(([entry])=>{
+    if(!entry.isIntersecting) return
+    nearFeatured.disconnect()
+    const ratio=Math.min(devicePixelRatio,2)
+    const front=frontFrame.querySelector('img')!.clientWidth
+    const back=backFrame.querySelector('img')!.clientWidth
+    for(const project of featured.slice(1)){
+      warmImage(project.feature!.front,front*ratio)
+      warmImage(project.feature!.back,back*ratio)
+    }
+  },{rootMargin:'280px'})
+  nearFeatured.observe(section)
   byId('feature-prev').onclick=()=>showFeature(featuredIndex-1)
   byId('feature-next').onclick=()=>showFeature(featuredIndex+1)
   const entries=new Map<Project,HTMLAnchorElement>()
   let previewTimer=0
   const stopPreview=()=>{clearInterval(previewTimer);for(const [p,link] of entries){
-    const image=link.querySelector('img')!;if(image.getAttribute('src')!==p.thumbnail)image.src=p.thumbnail
+    setImage(link.querySelector('img')!,p.thumbnail,view==='grid'?960:240)
   }}
   projects.forEach((p,index)=>{
     const link=projectLink(p);link.className='project';link.dataset.id=p.id
     link.innerHTML='<span class="number mono">'+String(index+1).padStart(2,'0')+'</span><span class="project-title">'+p.title+'</span><span class="project-tags mono">'+p.tags.join(' / ')+'</span><span class="year mono">'+p.year+'</span>'
-    const image=makeImage(p.thumbnail,'',true)
+    const image=makeImage(p.thumbnail,'',240)
     link.append(image)
     function preview(){
       stopPreview()
       if(p.alternate&&enabled()&&view==='list'){
+        warmImage(p.alternate,125*Math.min(devicePixelRatio,1.9))
         let alternate=false
-        previewTimer=window.setInterval(()=>{alternate=!alternate;image.src=alternate?p.alternate!:p.thumbnail},650)
+        previewTimer=window.setInterval(()=>{
+          alternate=!alternate
+          setImage(image,alternate?p.alternate!:p.thumbnail,240)
+        },650)
       }
     }
     link.onpointerenter=preview;link.onfocus=preview;link.onpointerleave=stopPreview;link.onblur=()=>{delete link.dataset.chipFocus;stopPreview()}
@@ -127,6 +150,7 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
     let count=0
     for(const [p,link] of entries){
       link.hidden=selected!=='All'&&!p.tags.includes(selected)
+      setImage(link.querySelector('img')!,p.thumbnail,view==='grid'?960:240)
       if(!link.hidden)count++
     }
     const transition={duration:.42,ease:[.22,1,.36,1] as [number,number,number,number]}

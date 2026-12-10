@@ -25,30 +25,34 @@ export function setRollText(element: HTMLElement, text: string) {
 export function setupTextEffects(enabled: () => boolean) {
   const heading = document.querySelector('h1')!
   const slots = Array.from(heading.querySelectorAll<HTMLElement>('.slot'))
-  const springs = slots.map(slot => {
-    const letter = slot.querySelector<HTMLElement>('.letter')!
-    const displacement = springValue<number>(0, { stiffness: 230, damping: 30 })
-    displacement.on('change', value => {
-      letter.style.transform = Math.abs(value) < .005 ? '' :
-        `translateX(${value * 3}px) skewX(${value * 4}deg)`
+  let resetSprings: (() => void) | undefined
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const springs = slots.map(slot => {
+      const letter = slot.querySelector<HTMLElement>('.letter')!
+      const displacement = springValue<number>(0, { stiffness: 230, damping: 30 })
+      displacement.on('change', value => {
+        letter.style.transform = Math.abs(value) < .005 ? '' :
+          `translateX(${value * 3}px) skewX(${value * 4}deg)`
+      })
+      return displacement
     })
-    return displacement
-  })
 
-  heading.addEventListener('pointermove', event => {
-    if (!enabled() || event.pointerType === 'touch') return
-    const radius = Math.min(155, heading.clientWidth * .28)
-    slots.forEach((slot, index) => {
-      const box = slot.getBoundingClientRect()
-      const dx = box.left + box.width / 2 - event.clientX
-      const dy = box.top + box.height / 2 - event.clientY
-      const proximity = Math.max(0, 1 - Math.hypot(dx, dy) / radius)
-      springs[index].set((dx < 0 ? -1 : 1) * proximity ** 2)
+    heading.addEventListener('pointermove', event => {
+      if (!enabled() || event.pointerType === 'touch') return
+      const radius = Math.min(155, heading.clientWidth * .28)
+      slots.forEach((slot, index) => {
+        const box = slot.getBoundingClientRect()
+        const dx = box.left + box.width / 2 - event.clientX
+        const dy = box.top + box.height / 2 - event.clientY
+        const proximity = Math.max(0, 1 - Math.hypot(dx, dy) / radius)
+        springs[index].set((dx < 0 ? -1 : 1) * proximity ** 2)
+      })
     })
-  })
-  const settle = () => springs.forEach(spring => spring.set(0))
-  heading.addEventListener('pointerleave', settle)
-  window.addEventListener('blur', settle)
+    const settle = () => springs.forEach(spring => spring.set(0))
+    resetSprings = () => springs.forEach(spring => spring.jump(0))
+    heading.addEventListener('pointerleave', settle)
+    window.addEventListener('blur', settle)
+  }
 
   document.querySelectorAll<HTMLElement>('nav a, #place').forEach(label => {
     if (label.matches('a')) label.setAttribute('aria-label', label.textContent!)
@@ -89,7 +93,7 @@ export function setupTextEffects(enabled: () => boolean) {
   }
   function reset() {
     clearScramble()
-    springs.forEach(spring => spring.jump(0))
+    resetSprings?.()
     document.querySelectorAll('.rolling').forEach(label => label.classList.remove('rolling'))
   }
   return { resolveName, reset }
