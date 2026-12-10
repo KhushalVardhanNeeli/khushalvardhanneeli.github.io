@@ -130,7 +130,10 @@ export function setupMotifs(host: HTMLElement, enabled: () => boolean) {
     rise?.kill()
     rise = undefined
     if (!active) return
-    gsap.set(active.querySelectorAll('[data-rise]'), { clearProps:'transform,opacity' })
+    for (const layer of active.querySelectorAll<SVGGElement>('[data-rise]')) {
+      layer.removeAttribute('transform')
+      layer.style.removeProperty('opacity')
+    }
     active.dataset.drawState = 'settled'
   }
 
@@ -143,10 +146,17 @@ export function setupMotifs(host: HTMLElement, enabled: () => boolean) {
     const layers = active.querySelectorAll('[data-rise]')
     active.dataset.drawState = 'playing'
     rise = gsap.timeline({ onComplete:settle })
-    rise.fromTo(layers,{ y:39, opacity:0 },{
-      y:0, duration:.94, ease:'back.out(1.16)', stagger:.085,
-    },0)
-    rise.to(layers,{ opacity:1,duration:.42,ease:scrollEase,stagger:.085 },0)
+    // All layers translate in SVG user units. Writing the known matrix directly
+    // avoids measuring every layer's bounding box on the first Featured frame.
+    layers.forEach((layer, index) => {
+      const pos = { y:39 }
+      layer.setAttribute('transform','translate(0 39)')
+      rise!.to(pos,{
+        y:0, duration:.94, ease:'back.out(1.16)',
+        onUpdate:()=>layer.setAttribute('transform','translate(0 '+pos.y+')'),
+      },index*.085)
+    })
+    rise.fromTo(layers,{ opacity:0 },{ opacity:1,duration:.42,ease:scrollEase,stagger:.085 },0)
   }
 
   function keepOnlyActive() {

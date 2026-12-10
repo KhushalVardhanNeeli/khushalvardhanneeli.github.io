@@ -8,7 +8,12 @@
 /Portfolio/screenshots/
 /Portfolio/tools/__pycache__/
 /Portfolio/assets/about-portrait.webp
-/Portfolio/tools/
+/Portfolio/tools/*
+!/Portfolio/tools/verify_colors.py
+!/Portfolio/tools/color_modes.py
+!/Portfolio/tools/color-requirements.txt
+!/Portfolio/tools/PROGRESS.md
+!/Portfolio/tools/COLOR-CHECK.md
 
 .env
 .env.*

@@ -51,6 +51,7 @@ async function startPortfolio() {
   gsap.ticker.lagSmoothing(0)
   scroll?.on('scroll',ScrollTrigger.update)
   function scrollPage(target:number|HTMLElement,immediate=false){
+    if (!immediate) sections.navigate(target)
     if (!scroll) {
       const behavior=immediate||!enabled()?'instant':'smooth'
       if (typeof target==='number') window.scrollTo({top:target,behavior})
@@ -164,6 +165,14 @@ async function startPortfolio() {
       return
     }
 
+    // A scroll morph already owns the full viewport. Scope the concurrent
+    // circular reveal to the header so its snapshot cannot freeze the page.
+    const scope = sections.morphing() ? document.querySelector('header')! : document
+    const transitionHost = scope as { startViewTransition?: Document['startViewTransition'] }
+    if (scope !== document && !transitionHost.startViewTransition) {
+      applyTheme()
+      return
+    }
     if (!document.startViewTransition) {
       const fadeOut = document.body.animate({opacity:[1,0]}, {duration:100,fill:'forwards'})
       themeFade = fadeOut
@@ -180,11 +189,12 @@ async function startPortfolio() {
     const radius = Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))
     const center = `at ${x}px ${y}px`
     root.dataset.themeReveal = ''
-    const reveal = document.startViewTransition(applyTheme)
+    const reveal = transitionHost.startViewTransition!(applyTheme)
     themeTransition = reveal
     reveal.ready.then(()=>{
       if (themeTransition !== reveal) return
-      root.animate({clipPath:[`circle(0px ${center})`,`circle(${radius}px ${center})`]},
+      const host = scope instanceof HTMLElement ? scope : root
+      host.animate({clipPath:[`circle(0px ${center})`,`circle(${radius}px ${center})`]},
         {duration:650,easing:'ease-in-out',pseudoElement:'::view-transition-new(root)'})
     }).catch(()=>{})
     reveal.finished.finally(()=>{

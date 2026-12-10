@@ -1,0 +1,47 @@
+name: Portfolio color regression
+on:
+  workflow_run:
+    workflows: ["Publish portfolio"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  colors:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          pattern: github-pages-*
+          merge-multiple: true
+          path: downloaded
+      - name: Extract deployed build
+        run: mkdir -p Portfolio/dist && tar -xf downloaded/artifact.tar -C Portfolio/dist
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install browser test dependencies
+        run: python -m pip install -r Portfolio/tools/color-requirements.txt
+      - name: Verify deployed artifact
+        id: check
+        continue-on-error: true
+        working-directory: Portfolio
+        run: python tools/verify_colors.py
+      - if: steps.check.outcome == 'failure'
+        run: echo "::warning::Portfolio color regression detected. See the screenshot artifact."
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portfolio-color-check
+          path: Portfolio/screenshots/color-check
+          retention-days: 14

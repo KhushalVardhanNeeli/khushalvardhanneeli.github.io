@@ -11,6 +11,33 @@
 <title>Khushal Vardhan Neeli</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ff4d00' d='M0 0h32v32H0z'/%3E%3Cpath d='m7 7 4 0 0 8 8-8h6L14 18l10 8h-6l-7-6v6H7z'/%3E%3C/svg%3E">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('kvn-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch{}</script>
+<script>
+(() => {
+  const root = document.documentElement
+  const key = 'kvn-restore-palette'
+  const hash = location.hash.slice(1)
+  let section = hash === 'work' ? 'projects' : hash
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(key) || 'null')
+    if (performance.getEntriesByType('navigation')[0]?.type === 'reload' && saved?.url === location.href) {
+      section = saved.section
+      if (Number.isFinite(saved.y)) {
+        history.scrollRestoration = 'manual'
+        const restore = () => scrollTo({top: saved.y, behavior: 'instant'})
+        addEventListener('DOMContentLoaded', restore, {once:true})
+        addEventListener('pageshow', () => {
+          restore()
+          history.scrollRestoration = 'auto'
+        }, {once:true})
+      }
+    }
+    addEventListener('pagehide', () => sessionStorage.setItem(key, JSON.stringify({url: location.href, section: root.dataset.palette, y: scrollY})))
+  } catch {}
+  if (['about','experience','featured','projects','contact'].includes(section)) {
+    root.style.setProperty('--initial-canvas', 'var(--' + section + '-canvas)')
+  }
+})()
+</script>
 <meta name="theme-color" content="#F6F4EC" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="PORTFOLIO_CANONICAL">
@@ -154,7 +181,7 @@
 <div class="feature-copy"><div class="feature-picker"><div class="section-heading"><div class="section-number mono" aria-hidden="true"><span>04</span></div><p class="mono section-label">Featured project</p></div><div role="group" aria-label="Choose featured project"><button id="feature-prev" aria-label="Previous featured project">‹</button><span class="mono" id="feature-count"></span><button id="feature-next" aria-label="Next featured project">›</button></div></div><h2 id="featured-title"></h2><p id="featured-description" data-reveal-body></p><button class="feature-action" id="open-feature"></button></div>
 <figure class="feature-frames"><div class="frame frame-back"></div><div class="frame frame-front"></div><figcaption class="mono">Initial terrain / recorded route</figcaption></figure>
 </section>
-<section id="projects" aria-labelledby="projects-title" tabindex="-1" data-section="projects" data-dots>
+<section id="projects" aria-labelledby="projects-title" tabindex="-1" data-section="projects" data-dots><span id="work" aria-hidden="true"></span>
 <div class="section-number mono" aria-hidden="true"><span>05</span></div>
 <h2 id="projects-title">Selected work<span class="period">.</span></h2>
 <p class="projects-intro" data-reveal-body>Course projects and internship work. One of them you can play.</p>

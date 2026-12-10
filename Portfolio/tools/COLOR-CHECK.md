@@ -1,0 +1,14 @@
+# Section color checks
+
+- Baseline e04e595: all 40 direction/theme/viewport combinations failed spatial uniformity. The light phone Experience-to-Featured midpoint reached 35.061 Î”EOK (limit 1). Added the screenshot test before changing production code.
+- History: dfa8d06 passed 40/40. The next commit 6be12c0 changed the Featured endpoint. A separate screenshot-uniformity bisect located the first bands in 65d4459, which replaced opacity gating with sRGB gradient stops calculated per section.
+- Iteration 1: 40/40 boundary sequences passed after removing the gradient and section fills and restoring the specified greens. Added targeted navigation, first-paint anchor and reload handling for the input tests.
+- Iteration 2: native Page Down briefly exposed a 56 px strip of the underlying cream page. Gave the fixed backdrop its own compositor layer and retested native input.
+- Iteration 3: Space reproduced the strip even on a separate layer. Switched the screenshot tool from a document-coordinate clip to a direct compositor viewport capture during native scrolling.
+- Iteration 4: wheel, keys, swipe, reversal and resize passed. Toggling theme mid-morph captured the old foreground and interrupted the backdrop. Isolated the moving backdrop in its own view-transition group, retargeted the tween and enabled the debug exposure before both snapshots.
+- Iteration 5: the document-level reveal still introduced two colors in the phone capture at 25%. Scoped concurrent theme reveals to the header while the page backdrop continues its tween.
+- Iteration 6: concurrent theme reveal, Back/Forward and all five direct anchors passed on phone. A reload after scrolling away from #contact returned to the old hash. Restore the recorded scroll offset at document readiness and pageshow. The separate contrast gate found the Experience chip needed the hover-ink threshold.
+- Iteration 7: phone input and both phone matrices passed. The desktop Contact anchor capture contained the native two-pixel keyboard focus ring; exclude the foreground ring from the background exposure only. Scoped chrome/grain style writes after 4x CPU measurements reached 152 ms.
+- Iteration 8: 40/40 boundaries and every available input passed, including desktop drag and marker, both phone reloads, and all anchor first frames. The isolated 4x stress test still found a 60 ms first Featured entrance. Removed synchronous SVG transform measurement while preserving its spring and stagger.
+- Performance follow-up: remaining entrance tasks measured 51–62 ms. Moved line-mask preparation to idle time, revalidated it at entry, and replaced per-frame canvas readback with direct OKLCH conversion and hue-preserving sRGB gamut mapping.
+- Final candidate passed three consecutive complete color runs. The 4x CPU check recorded zero long tasks during 20 section transitions.

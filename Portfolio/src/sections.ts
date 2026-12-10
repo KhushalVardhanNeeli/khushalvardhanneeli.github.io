@@ -18,6 +18,7 @@ type Entrance = {
   counter: HTMLElement
   number: string
   timeline?: gsap.core.Timeline
+  splitWidth?: number
   split?: SplitText
 }
 
@@ -56,37 +57,52 @@ const contrast = (a:RGB,b:RGB) => {
   return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)
 }
 
-// Keep the ink fixed. If the shared color is too close to any of the section's
-// ink colors, keep just enough of the section's own canvas behind its content.
-function legibleCanvas(shared: RGB, section: Palette): RGB {
-  const inks = [section.text, section.muted, section.hover, section.period].map(ink => luminance(ink) + .05)
-  const isLegible = (canvas: RGB) => {
-    const backing = luminance(canvas) + .05
-    return inks.every(ink => Math.max(ink, backing) >= Math.min(ink, backing) * 4.55)
-  }
-  if (isLegible(shared)) return shared
-
-  let low = 0
-  let high = 1
-  for (let index = 0; index < 8; index++) {
-    const mix = (low + high) / 2
-    const candidate = blend(shared, section.canvas, mix)
-    if (isLegible(candidate)) high = mix
-    else low = mix
-  }
-  return blend(shared, section.canvas, high)
+// Interpolate in cylindrical OKLab, keeping neutral endpoints on the other
+// endpoint's hue. Reducing chroma at the gamut edge preserves lightness and hue.
+function perceptual([red, green, blue]: RGB) {
+  const r = linear[red], g = linear[green], b = linear[blue]
+  const l = Math.cbrt(.4122214708*r + .5363325363*g + .0514459929*b)
+  const m = Math.cbrt(.2119034982*r + .6806995451*g + .1073969566*b)
+  const s = Math.cbrt(.0883024619*r + .2817188376*g + .6299787005*b)
+  const a = 1.9779984951*l - 2.428592205*m + .4505937099*s
+  const axis = .0259040371*l + .7827717662*m - .808675766*s
+  return { light:.2104542553*l + .793617785*m - .0040720468*s,
+    chroma:Math.hypot(a,axis), hue:Math.atan2(axis,a) }
 }
 
-// Canvas resolves the browser's OKLCH interpolation into the same sRGB gamut used
-// for the contrast check and the dot renderer. Only a single pixel is read per frame.
-const colorContext=document.createElement('canvas').getContext('2d',{willReadFrequently:true})!
-function interpolateCanvas(from:RGB,to:RGB,progress:number):RGB{
-  if(progress===0) return from
-  if(progress===1) return to
-  colorContext.fillStyle='color-mix(in oklch, '+cssColor(from)+' '+(100-100*progress)+'%, '+cssColor(to)+')'
-  colorContext.fillRect(0,0,1,1)
-  const [r,g,b]=colorContext.getImageData(0,0,1,1).data
-  return [r,g,b]
+function canvasInterpolator(from: RGB, to: RGB) {
+  const start = perceptual(from), end = perceptual(to)
+  if (start.chroma < .00001) start.hue = end.hue
+  if (end.chroma < .00001) end.hue = start.hue
+  const arc = Math.atan2(Math.sin(end.hue-start.hue),Math.cos(end.hue-start.hue))
+  return (t: number): RGB => {
+    if (t === 0) return from
+    if (t === 1) return to
+    const light = start.light + (end.light-start.light)*t
+    const hue = start.hue + arc*t
+    const x = Math.cos(hue), y = Math.sin(hue)
+    const channels = (chroma: number): RGB => {
+      const a = x*chroma, b = y*chroma
+      const l = (light+.3963377774*a+.2158037573*b)**3
+      const m = (light-.1055613458*a-.0638541728*b)**3
+      const s = (light-.0894841775*a-1.291485548*b)**3
+      return [4.0767416621*l-3.3077115913*m+.2309699292*s,
+        -1.2684380046*l+2.6097574011*m-.3413193965*s,
+        -.0041960863*l-.7034186147*m+1.707614701*s]
+    }
+    let high = start.chroma + (end.chroma-start.chroma)*t
+    let result = channels(high)
+    if (result.some(n=>n<0 || n>1)) {
+      let low = 0
+      for (let i=0;i<12;i++) {
+        const middle = (low+high)/2
+        if (channels(middle).every(n=>n>=0 && n<=1)) low=middle
+        else high=middle
+      }
+      result=channels(low)
+    }
+    return result.map(n=>Math.round(255*(n<=.0031308?12.92*n:1.055*n**(1/2.4)-.055))) as RGB
+  }
 }
 
 function setupAboutPortrait(enabled: () => boolean) {
@@ -153,8 +169,13 @@ export function setupSections(
 ) {
   const root = document.documentElement
   const backdrop = document.getElementById('site-backdrop')!
+  const header = document.querySelector('header')!
   const footer = document.querySelector('footer')!
-  const scrollbar = document.querySelector('.page-scroll-ui')!
+  const scrollbar = document.querySelector<HTMLElement>('.page-scroll-ui')!
+  const grainSheet = new CSSStyleSheet()
+  grainSheet.replaceSync('body::before {}')
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, grainSheet]
+  const grainStyle = (grainSheet.cssRules[0] as CSSStyleRule).style
   const states: Entrance[] = Array.from(document.querySelectorAll<HTMLElement>('[data-section]'), section => {
     const family=section.dataset.section==='hero'?'neutral':section.dataset.section
     for(const token of colorNames){
@@ -187,70 +208,43 @@ export function setupSections(
     return { ...colors, grain: Number(css.getPropertyValue('--' + family + '-grain')) }
   }
 
-  function paintBackdrop(next: Palette) {
-    // The blend sits in the space between sections. All copy lies beyond the
-    // 72px edge on either side and keeps its own contrast as the page moves.
-    const edge = 72
-    const bounds = states.map(({ section }) => section.getBoundingClientRect())
-    const box = footer.getBoundingClientRect()
-    const markers = Array.from(scrollbar.querySelectorAll('button'), button => ({
-      button, bounds: button.getBoundingClientRect(),
-    }))
-    const stops = states.flatMap((state, index) => {
-      const { top, bottom } = bounds[index]
-      const nearViewport = bottom >= -edge && top <= innerHeight + edge
-      state.section.toggleAttribute('data-shared-backdrop', nearViewport)
-      if (!nearViewport) return []
+  function paint(next: Palette, settled = false) {
+    palette = next
+    const canvas = next.canvas
+    backdrop.style.backgroundColor = cssColor(canvas)
+    // Each section owns its ink. Gate only ink that cannot be read on this frame.
+    for (const state of states) {
       const colors = guardPalettes.get(state.name) ?? readPalette(state.name)
       guardPalettes.set(state.name, colors)
-      const color = legibleCanvas(next.canvas, colors)
-      return [{ y: top + edge, color }, { y: bottom - edge, color }]
-    })
-    const sharedColor = cssColor(next.canvas)
-    backdrop.style.backgroundImage = stops.some(({color}) => cssColor(color) !== sharedColor)
-      ? 'linear-gradient(in srgb, ' + stops.map(({y,color}) => cssColor(color) + ' ' + y + 'px').join(', ') + ')'
-      : ''
-
-    function canvasAt(y: number) {
-      const after = stops.findIndex(stop => stop.y >= y)
-      const left = stops[after < 0 ? stops.length - 1 : Math.max(0, after - 1)]
-      const right = stops[after]
-      if (left && right && right.y > left.y) {
-        return blend(left.color, right.color, (y - left.y) / (right.y - left.y))
+      for (const role of ['text', 'muted', 'hover', 'period'] as const) {
+        const ratio = contrast(colors[role], canvas)
+        const threshold = settled ? 4.5 : 3
+        // Keep the composited ink above the contrast floor throughout the fade.
+        let opacity = ratio >= threshold ? 1 : 0
+        if (!settled && ratio > 3 && ratio < 4.5) {
+          const faded = Math.min(1, ratio - 3)
+          opacity = contrast(blend(canvas, colors[role], faded), canvas) >= 3 ? faded : 0
+        }
+        state.section.style.setProperty('--ink-' + role, String(opacity))
       }
-      return left?.color ?? next.canvas
     }
-
-    for (const { button, bounds } of markers) {
-      if (!bounds.height) continue
-      const background = canvasAt(bounds.top + bounds.height / 2)
-      const ink = contrast(black, background) >= contrast(white, background) ? '#000' : '#fff'
-      button.style.setProperty('--scrollbar-marker-ink', ink)
-    }
-    const canvas = canvasAt(box.top + box.height / 2)
+    const ink = readable(next.text, canvas, 4.55)
     const inverse = canvas.map(channel => 255 - channel) as RGB
-    const blendFooter = contrast(inverse, canvas) >= 4.55
-    root.style.setProperty('--footer-blend', blendFooter ? 'difference' : 'normal')
-    root.style.setProperty('--footer-ink', blendFooter ? '#fff' : cssColor(readable(next.text, canvas, 4.55)))
-    // Blending the canvas color over itself gives dark ink on saturated light sections.
-    const blendPhoneDark = !blendFooter && contrast(black, canvas) >= 4.55
-    root.style.setProperty('--phone-footer-blend', blendPhoneDark ? 'difference' : 'var(--footer-blend)')
-    root.style.setProperty('--phone-footer-ink', blendPhoneDark ? cssColor(canvas) : 'var(--footer-ink)')
-  }
-
-  function paint(next: Palette) {
-    palette = next
-    paintBackdrop(next)
-    for (const key of ['canvas', 'surface', 'rule'] as const) root.style.setProperty('--' + key, cssColor(next[key]))
-    const ink = readable(next.text, next.canvas, 4.55)
-    root.style.setProperty('--text', cssColor(ink))
-    root.style.setProperty('--scrollbar-marker-ink', contrast(black, next.canvas) >= contrast(white, next.canvas) ? '#000' : '#fff')
-    root.style.setProperty('--muted', cssColor(readable(next.muted, next.canvas, 4.5)))
-    root.style.setProperty('--hover', cssColor(readable(next.hover, next.canvas, 4.55)))
-    root.style.setProperty('--period', cssColor(readable(next.period, next.canvas, 4.55)))
-    root.style.setProperty('--grain', String(next.grain))
-    root.style.setProperty('--grain-tint', cssColor(next.rule))
-    root.style.setProperty('--dots', cssColor(ink))
+    const difference = contrast(inverse, canvas) >= 4.55
+    footer.style.setProperty('--footer-blend', difference ? 'difference' : 'normal')
+    footer.style.setProperty('--footer-ink', difference ? '#fff' : cssColor(ink))
+    const phoneDark = !difference && contrast(black, canvas) >= 4.55
+    footer.style.setProperty('--phone-footer-blend', phoneDark ? 'difference' : 'var(--footer-blend)')
+    footer.style.setProperty('--phone-footer-ink', phoneDark ? cssColor(canvas) : 'var(--footer-ink)')
+    // Scope each write to its consumer. An inherited token on :root would
+    // invalidate the entire project index on every animation frame.
+    header.style.setProperty('--text', cssColor(ink))
+    header.style.setProperty('--hover', cssColor(readable(next.hover, canvas, 4.55)))
+    header.style.setProperty('--period', cssColor(readable(next.period, canvas, 4.55)))
+    scrollbar.style.setProperty('--text', cssColor(ink))
+    scrollbar.style.setProperty('--scrollbar-marker-ink', contrast(black, canvas) >= contrast(white, canvas) ? '#000' : '#fff')
+    grainStyle.opacity = String(next.grain)
+    grainStyle.backgroundColor = cssColor(next.rule)
     tintDots(cssColor(ink))
   }
 
@@ -259,27 +253,35 @@ export function setupSections(
     const from = palette
     const to = readPalette(name)
     if (!from || !enabled()) {
-      paint(to)
+      paint(to, true)
       return
     }
+    const sampleCanvas = canvasInterpolator(from.canvas,to.canvas)
     const progress = { value: 0 }
-    const samples=Array.from({length:17},(_,i)=>interpolateCanvas(from.canvas,to.canvas,i/16))
-    const darker=luminance(from.canvas)<luminance(to.canvas)?from.canvas:to.canvas
-    const detour=samples.some(sample=>luminance(sample)>Math.max(luminance(from.canvas),luminance(to.canvas))+.015)
     paletteTween = gsap.to(progress, {
       value: 1, duration: 1.1, ease: paletteEase,
       onUpdate: () => {
         const colors = Object.fromEntries(colorNames.map(key =>
           [key, blend(from[key], to[key], progress.value)])) as Record<typeof colorNames[number], RGB>
         const t=progress.value
-        colors.canvas=detour
-          ? t<.5?interpolateCanvas(from.canvas,darker,t*2):interpolateCanvas(darker,to.canvas,(t-.5)*2)
-          : interpolateCanvas(from.canvas,to.canvas,t)
-        paint({ ...colors, grain: from.grain + (to.grain - from.grain) * progress.value })
+        colors.canvas = sampleCanvas(t)
+        paint({ ...colors, grain: from.grain + (to.grain - from.grain) * t }, t === 1)
       },
     })
   }
 
+  let destination: Entrance | undefined
+  function select(state: Entrance) {
+    active = state
+    root.dataset.palette = state.name
+    transition(state.name)
+  }
+  // Programmatic journeys can cross several boundaries. Only their destination
+  // owns the tween. User input immediately restores boundary tracking.
+  function releaseDestination() { destination = undefined }
+  for (const event of ['wheel', 'pointerdown', 'touchstart', 'keydown', 'popstate']) {
+    window.addEventListener(event, releaseDestination, { passive: true })
+  }
   function syncPalette(force = false) {
     const y=scrollY
     if(!force && active && y===lastPaletteScroll) return
@@ -288,6 +290,10 @@ export function setupSections(
     const line=innerHeight*(upward?1-paletteLine:paletteLine)
     const index=states.findIndex(({section})=>section.getBoundingClientRect().top>line)
     const candidate=states[index<0?states.length-1:Math.max(0,index-1)]
+    if (destination) {
+      if (candidate === destination) releaseDestination()
+      else if (!force) return
+    }
     const current=!active || force || (upward
       ? states.indexOf(candidate)<states.indexOf(active)
       : states.indexOf(candidate)>states.indexOf(active)) ? candidate : active
@@ -296,7 +302,7 @@ export function setupSections(
       root.dataset.palette = current.name
       if (force) {
         paletteTween?.kill()
-        paint(readPalette(current.name))
+        paint(readPalette(current.name), true)
       } else transition(current.name)
     }
   }
@@ -309,6 +315,16 @@ export function setupSections(
     gsap.set(state.body, { clearProps: 'opacity,transform' })
     state.counter.textContent = state.number
     state.section.dataset.entrance = 'settled'
+  }
+
+  function prepareTitle(state: Entrance) {
+    const heading = state.section.querySelector('h2')
+    if (!heading || !enabled() || state.name === 'about') return
+    if (state.split && state.splitWidth === innerWidth && state.split.lines.every(line => heading.contains(line))) return
+    // The Featured picker may replace a title before this section enters.
+    if (state.split?.lines.some(line => heading.contains(line))) state.split.revert()
+    state.split = SplitText.create(heading, { type:'lines', mask:'lines' })
+    state.splitWidth = innerWidth
   }
 
   function reveal(state: Entrance) {
@@ -335,9 +351,9 @@ export function setupSections(
 
     if (state.name === 'hero') resolveHero()
     else if (state.name !== 'about') {
-      state.split = SplitText.create(state.section.querySelector('h2')!, { type: 'lines', mask: 'lines' })
+      prepareTitle(state)
       const offset = state.name === 'experience' ? { xPercent: -12 } : { yPercent: 76 }
-      timeline.from(state.split.lines, { ...offset, duration: .54, stagger: .04 }, .06)
+      timeline.from(state.split!.lines, { ...offset, duration: .54, stagger: .04 }, .06)
     }
     if (state.body.length && state.name !== 'about' && state.name !== 'experience') {
       timeline.from(state.body, { y: 8, duration: .44, stagger: .04 }, state.name === 'hero' ? .05 : .24)
@@ -382,28 +398,49 @@ export function setupSections(
   }
   window.addEventListener('scroll', () => {
     syncPalette()
-    if (palette) paintBackdrop(palette)
     updateHeader()
   }, { passive: true })
   const refreshSections = new ResizeObserver(() => {
     ScrollTrigger.refresh()
     syncPalette()
-    if (palette) paintBackdrop(palette)
     updateHeader()
   })
   refreshSections.observe(document.querySelector('main')!)
-  scrollbar.addEventListener('transitionend', event => {
-    if (event.target === scrollbar && palette) paintBackdrop(palette)
-  })
-
   return {
+    navigate(target: HTMLElement | number) {
+      destination = typeof target === 'number'
+        ? (target === 0 ? states[0] : undefined)
+        : states.find(state => state.section === target || state.section.contains(target))
+          ?? (target.id === 'home' ? states[0] : undefined)
+      if (destination && destination !== active) select(destination)
+    },
     ready() {
       ready = true
       ScrollTrigger.refresh()
       states.forEach(reveal)
+      // Compute line masks in idle time before scroll-triggered entrances.
+      // Revalidate title contents and viewport width when they actually enter.
+      document.fonts.ready.then(() => {
+        const pending = states.filter(state => state.name !== 'hero' && state.name !== 'about')
+        const prepareNext = () => {
+          const state = pending.shift()
+          if (state?.section.dataset.entrance === 'waiting') prepareTitle(state)
+          if (pending.length) schedule()
+        }
+        const schedule = () => {
+          if ('requestIdleCallback' in window) requestIdleCallback(prepareNext)
+          else setTimeout(prepareNext, 32)
+        }
+        schedule()
+      })
       updateHeader()
     },
-    refreshTheme() { guardPalettes.clear();syncPalette(true) },
+    morphing() { return !!paletteTween?.isActive() },
+    refreshTheme() {
+      guardPalettes.clear()
+      if (active && paletteTween?.isActive()) transition(active.name)
+      else syncPalette(true)
+    },
     refreshMotion() {
       aboutPortrait.refresh()
       refreshExperienceMotion()
