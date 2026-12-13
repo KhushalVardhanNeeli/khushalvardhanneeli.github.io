@@ -34,8 +34,13 @@ MONITOR = """() => {
       const expected = target.dataset.section === 'hero' ? 0 :
         Math.min(maximum, Math.round(target.getBoundingClientRect().top + scrollY - margin));
       const pulse = target.querySelector('.section-number').getAnimations({subtree:true});
+      const finalFlight = agent.getAnimations()[0]?.effect.getComputedTiming();
+      const agentTransform = getComputedStyle(agent).transform;
+      const agentPosition = agent.hidden || agentTransform === 'none' ? null :
+        new DOMMatrixReadOnly(agentTransform).m42 / agent.offsetHeight;
       window.navArrivals.push({
         now: performance.now(), y: scrollY, expected,
+        flight: finalFlight?.progress, agentPosition,
         id: target.dataset.section, pulses: pulse.map(a => a.effect.getTiming().duration),
         fade: trail.getAnimations().map(a => a.effect.getTiming().duration),
       });
@@ -81,14 +86,16 @@ def verify_route(page):
     assert all(abs(offset * 5 - round(offset * 5)) < .001 for offset, _ in flight['route']), flight
     traveling = [frame for frame in frames if 0 < frame.get('flight', 0) < 1 and frame['agent'] is not None]
     assert len(traveling) >= 5, traveling
-    assert traveling[-1]['agent'] > stops[-1] - .09, (traveling[-1], stops)
     for frame in traveling:
         step = min(4, int(frame['flight'] * 5))
         between = frame['flight'] * 5 - step
         expected = stops[step] + (stops[step+1] - stops[step]) * between
         assert abs(frame['agent'] - expected) < .015, (frame, expected)
     assert abs(arrival['y'] - arrival['expected']) <= 2, arrival
-    assert abs(arrival['now'] - traveling[-1]['now']) < 100, arrival
+    # Read the compositor's endpoint on the same DOM change that records the
+    # scroll arrival. The preceding rAF can be dropped on a loaded runner.
+    assert arrival['flight'] == 1, arrival
+    assert abs(arrival['agentPosition'] - stops[-1]) < .006, (arrival, stops[-1])
     assert arrival['pulses'].count(220) == 2 and 600 in arrival['fade'], arrival
     assert page.locator('nav [href="#contact"]').get_attribute('aria-current') == 'location'
     assert page.locator('.page-scroll-markers button[aria-label="Contact"]').get_attribute('aria-current') == 'location'
@@ -145,10 +152,14 @@ def navigation(browser, url, width, height, theme, dest):
     ready(page,url)
     page.evaluate(MONITOR)
     page.locator('nav [href="#contact"]').click()
-    page.wait_for_timeout(940)
-    page.locator('nav [href="#about"]').click()
+    page.wait_for_function("""() => {
+      const cursor = document.querySelector('.route-agent').getAnimations()[0]?.effect.getComputedTiming();
+      return cursor?.progress > 0 && cursor.progress < .65;
+    }""")
+    about = page.locator('nav [href="#about"]').bounding_box()
+    page.mouse.click(about['x'] + about['width']/2, about['y'] + about['height']/2)
     page.wait_for_function("navArrivals.some(a => a.id === 'about')")
-    assert page.evaluate("navArrivals.map(a => a.id)") == ['about']
+    assert page.evaluate("navArrivals.map(a => a.id)") == ['about'], 'The interrupted route reached its original target'
     assert page.locator('nav [href="#about"]').get_attribute('aria-current') == 'location'
     if width >= 768:
         marker = page.locator('.page-scroll-markers [aria-label="Hero"]')
@@ -172,9 +183,9 @@ def navigation(browser, url, width, height, theme, dest):
     locked = page.evaluate('scrollY')
     page.evaluate("""() => document.querySelector('nav [href="#about"]').click()""")
     page.wait_for_timeout(260)
-    assert page.evaluate('scrollY') == locked
+    assert page.evaluate('scrollY') == locked, 'The modal allowed the page to scroll'
     page.keyboard.press('Escape')
-    assert page.locator('#open-feature').evaluate('e=>e===document.activeElement')
+    page.wait_for_function("document.activeElement.id === 'open-feature'")
     page.context.close()
 
     for mode in ('reduced', 'off'):
@@ -195,9 +206,9 @@ def navigation(browser, url, width, height, theme, dest):
           document.querySelector('.page-scroll-markers button:last-child').click();
         }""")
         assert page.locator('.route-agent').is_hidden()
-        assert page.evaluate('navArrivals.length') == 1
+        assert page.evaluate('navArrivals.length') == 1, 'The game accepted a navigation attempt'
         page.keyboard.press('Escape')
-        assert page.locator('#open-feature').evaluate('e=>e===document.activeElement')
+        page.wait_for_function("document.activeElement.id === 'open-feature'")
         page.context.close()
 
     page = browser.new_page(viewport={'width':width,'height':height},color_scheme=theme)
