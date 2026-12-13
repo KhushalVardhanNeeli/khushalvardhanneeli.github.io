@@ -5,7 +5,7 @@ type Rail = {
   positions: () => number[]
   highlight: (index?: number) => void
 }
-type ScrollRoute = (target: HTMLElement, duration: number, arrive: () => void) => void
+type ScrollRoute = (target: HTMLElement, top: number, duration: number, arrive: () => void) => void
 
 export function setupNavigation(
   rail: Rail,
@@ -64,6 +64,10 @@ export function setupNavigation(
     if (root.hasAttribute('data-game-open')) return
     const destination = indexOf(target)
     if (destination < 0) return
+    // Read the destination before the lock, marker and palette change styles.
+    const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0
+    const pageEnd = root.scrollHeight - root.clientHeight
+    const top = destination === 0 ? 0 : Math.min(pageEnd, target.getBoundingClientRect().top + scrollY - margin)
     const start = active
       ? sections.reduce((index, section, current) => section.getBoundingClientRect().top <= innerHeight * .65 ? current : index, 0)
       : paletteIndex()
@@ -130,7 +134,7 @@ export function setupNavigation(
         transform: position(Math.min(from, stop)) + ' scaleY(' + Math.abs(stop - from) + ')',
       })), timing)
     }
-    scrollRoute(target, duration, arrive)
+    scrollRoute(target, Math.max(0, Math.round(top)), duration, arrive)
   }
 
   new MutationObserver(() => { if (!active) highlight() })

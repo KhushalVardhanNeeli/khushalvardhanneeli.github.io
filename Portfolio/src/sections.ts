@@ -263,7 +263,7 @@ export function setupSections(
   function transition(name: string) {
     paletteTween?.kill()
     const from = palette
-    const to = readPalette(name)
+    const to = guardPalettes.get(name) ?? readPalette(name)
     if (!from || !enabled()) {
       paint(to, true)
       return

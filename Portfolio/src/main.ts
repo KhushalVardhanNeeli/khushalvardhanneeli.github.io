@@ -58,10 +58,12 @@ async function startPortfolio() {
     navigation.cancel()
     scroll.scrollTo(target,{immediate})
   },(section,button)=>navigation.jump(section,button))
-  const navigation=setupNavigation(rail,enabled,(target,duration,arrive)=>{
+  const navigation=setupNavigation(rail,enabled,(target,top,duration,arrive)=>{
+    // The normal resize observer already measures stable pages. Refresh only
+    // if the destination extends past its most recent measurement.
+    if (top>scroll.limit) scroll.resize()
     sections.navigate(target)
-    scroll.resize()
-    scroll.scrollTo(target.dataset.section==='hero'||target.id==='home'?0:target,{
+    scroll.scrollTo(top,{
       immediate: duration===0,
       duration: duration/1000,
       easing: routeEase,
