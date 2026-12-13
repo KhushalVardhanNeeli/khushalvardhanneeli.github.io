@@ -1,0 +1,85 @@
+/* Navigation brackets are drawn around the label, outside its click area. */
+header a{position:relative;user-select:none}
+header .mark > span:first-child{color:var(--period)}
+[data-header-scrolled] header .mark > span:first-child{color:var(--header-hover)}
+header a:not(.mark)::before,
+header .mark[aria-current]::before{
+  content:"";
+  position:absolute;
+  inset-inline-start:-10px;
+  top:50%;
+  width:6px;
+  height:6px;
+  transform:translateY(-50%);
+  background:var(--accent);
+  opacity:0;
+}
+header a[aria-current]::before{opacity:1}
+header .mark[aria-current]::before{inset-inline-start:-9px}
+header a:focus-visible{outline:none}
+.nav-brackets{
+  position:absolute;
+  inset:6px -4px;
+  pointer-events:none;
+  opacity:0;
+  transform:scale(1.25);
+  transition:transform 160ms cubic-bezier(.22,1,.36,1),opacity 160ms cubic-bezier(.22,1,.36,1);
+}
+.mark .nav-brackets{inset:1px -4px}
+.nav-brackets i{
+  position:absolute;
+  width:6px;
+  height:6px;
+  border:1.5px solid currentColor;
+}
+.nav-brackets i:nth-child(1){inset:0 auto auto 0;border-width:1.5px 0 0 1.5px}
+.nav-brackets i:nth-child(2){inset:0 0 auto auto;border-width:1.5px 1.5px 0 0}
+.nav-brackets i:nth-child(3){inset:auto auto 0 0;border-width:0 0 1.5px 1.5px}
+.nav-brackets i:nth-child(4){inset:auto 0 0 auto;border-width:0 1.5px 1.5px 0}
+header a:is(:focus-visible,[data-route-lock]){color:var(--header-hover)}
+header a:is(:focus-visible,[data-route-lock]) > .nav-brackets{
+  opacity:1;
+  transform:scale(1);
+}
+header a:focus-visible > .nav-brackets{border:1px solid currentColor}
+header a:focus-visible > .nav-brackets i{opacity:0}
+@media(hover:hover){
+  header a:hover, [data-header-scrolled] header a:hover{color:var(--header-hover)}
+  header a:hover > .nav-brackets{opacity:1;transform:scale(1)}
+}
+header .mark:is(:hover,:focus-visible,[data-route-lock]) > span:first-child{color:inherit}
+[data-nav-flip] nav a:not(:focus-visible) > .nav-brackets{display:none}
+
+[data-navigating] header{transform:none}
+[data-navigating] .page-scroll-ui{top:var(--scrollbar-header,0px)}
+[data-navigating] .page-scroll-markers{opacity:1}
+[data-navigating] .page-scroll-markers button{pointer-events:auto}
+.page-scroll-markers button[data-route-lock]{border-color:currentColor}
+.page-scroll-markers button[aria-current=location]{background:var(--accent);color:#0a0a0a;border-color:var(--accent)}
+
+.route-agent,.route-trail{
+  position:absolute;
+  inset-block:0;
+  right:33px;
+  width:2px;
+  pointer-events:none;
+}
+.route-agent{z-index:2}
+.route-agent::before{
+  content:"";
+  position:absolute;
+  top:-5px;
+  left:-4px;
+  width:10px;
+  height:10px;
+  background:var(--accent);
+}
+.route-trail{background:var(--accent);transform-origin:top;z-index:1}
+.route-agent[hidden],.route-trail[hidden]{display:none}
+@media(max-width:767px){
+  header a:not(.mark)::before{inset-inline-start:-7px;width:6px}
+  .route-agent,.route-trail{right:0}
+  .route-agent::before{left:-8px}
+}
+.section-number::before{transform-origin:bottom right}
+.section-number::after{transform-origin:top left}

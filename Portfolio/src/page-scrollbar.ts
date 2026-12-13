@@ -1,4 +1,4 @@
-export function setupPageScrollbar(scrollTo:(target:number|HTMLElement, immediate?:boolean)=>void){
+export function setupPageScrollbar(scrollTo:(target:number, immediate?:boolean)=>void, navigate:(section:HTMLElement,button:HTMLButtonElement)=>void){
   const root=document.documentElement
   const track=document.querySelector<HTMLElement>('#page-scrollbar')!
   const ui=track.parentElement!
@@ -6,6 +6,7 @@ export function setupPageScrollbar(scrollTo:(target:number|HTMLElement, immediat
   const markers=ui.querySelector<HTMLElement>('.page-scroll-markers')!
   const header=document.querySelector('header')!
   const sections=[...document.querySelectorAll<HTMLElement>('[data-section]')]
+  const phone=matchMedia('(max-width: 767px)')
   const names=['Hero','About','Experience','Featured','Work','Contact']
   const buttons=sections.map((section,index)=>{
     const button=document.createElement('button')
@@ -13,12 +14,13 @@ export function setupPageScrollbar(scrollTo:(target:number|HTMLElement, immediat
     button.type='button'
     button.textContent=String(index+1).padStart(2,'0')
     button.setAttribute('aria-label',names[index])
-    button.addEventListener('click',()=>scrollTo(index===0?0:section))
+    button.addEventListener('click',()=>navigate(section,button))
     markers.append(button)
     return button
   })
   let pageRange=0
   let markerProgress:number[]=[]
+  let markerStops:number[]=[]
   let thumbTravel=0
   let thumbSize=0
   let thumbTop=0
@@ -34,9 +36,9 @@ export function setupPageScrollbar(scrollTo:(target:number|HTMLElement, immediat
     track.setAttribute('aria-valuenow',String(Math.round(progress*100)))
   }
 
-  function highlight(){
-    sections.forEach((section,index)=>{
-      if(section.dataset.section===root.dataset.palette) buttons[index].setAttribute('aria-current','location')
+  function highlight(current=sections.findIndex(section=>section.dataset.section===root.dataset.palette)){
+    buttons.forEach((button,index)=>{
+      if(index===current) buttons[index].setAttribute('aria-current','location')
       else buttons[index].removeAttribute('aria-current')
     })
   }
@@ -56,8 +58,10 @@ export function setupPageScrollbar(scrollTo:(target:number|HTMLElement, immediat
     for(let index=positions.length-1;index>=0;index--){
       const position=Math.min(positions[index],limit)
       buttons[index].style.top=position+'px'
+      positions[index]=position/Math.max(1,trackSize)
       limit=position-markerGap
     }
+    markerStops=positions
     update()
   }
 
@@ -120,10 +124,10 @@ export function setupPageScrollbar(scrollTo:(target:number|HTMLElement, immediat
   new ResizeObserver(measurePage).observe(document.querySelector('main')!)
   new ResizeObserver(measureHeader).observe(header)
   new ResizeObserver(layoutTrack).observe(track)
-  new MutationObserver(highlight).observe(root,{attributes:true,attributeFilter:['data-palette']})
   window.addEventListener('resize',measurePage)
   measureHeader()
   root.dataset.scrollbarReady=''
   measurePage()
   highlight()
+  return {highlight,positions:()=>phone.matches?markerProgress:markerStops}
 }

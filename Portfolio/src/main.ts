@@ -3,14 +3,16 @@ import { recoverImage, setImage } from './images'
 import Lenis from 'lenis'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { animate, hover } from 'motion'
+import { animate, cubicBezier, hover } from 'motion'
 import { setupTextEffects, setRollText } from './text-effects'
 import { setupDots } from './dots'
-import { scrollEase, setupSections } from './sections'
+import { setupSections } from './sections'
 import { setupMotifs } from './motifs'
 import { setupPageScrollbar } from './page-scrollbar'
+import { setupNavigation } from './navigation'
 import { setupSectionBackgrounds } from './section-backgrounds'
 
+const routeEase = cubicBezier(.42, 0, .58, 1)
 const nextFrame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
 
 async function startPortfolio() {
@@ -18,14 +20,14 @@ async function startPortfolio() {
   const element=<T extends HTMLElement>(id:string)=>document.getElementById(id) as T
   const dark=matchMedia('(prefers-color-scheme: dark)')
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
-  const mouse=matchMedia('(hover: hover) and (pointer: fine)')
   function read(key:string){try{return localStorage.getItem('kvn-'+key)}catch{return null}}
   function save(key:string,value:string){try{localStorage.setItem('kvn-'+key,value)}catch{/* The current session still works. */}}
   let theme=read('theme')
   let animations=read('motion')!=='off'
   let gameOpen=false
   const enabled=()=>animations && !reduce.matches && !gameOpen
-  const scroll=mouse.matches ? new Lenis({autoRaf:false,smoothWheel:false,syncTouch:false}) : undefined
+  // Lenis only animates explicit navigation on touch devices. Their gestures stay native.
+  const scroll=new Lenis({autoRaf:false,smoothWheel:false,syncTouch:false})
   const backgrounds=setupSectionBackgrounds(enabled)
   const dots=setupDots(element<HTMLCanvasElement>('dots'),enabled)
   await nextFrame()
@@ -33,8 +35,10 @@ async function startPortfolio() {
   const refreshProjects=setupProjects(enabled,motifs.select,open=>{
     gameOpen=open
     root.toggleAttribute('data-game-open',open)
-    if(open) scroll?.stop()
-    else scroll?.start()
+    if(open) {
+      navigation.cancel()
+      scroll.stop()
+    } else scroll.start()
     gsap.globalTimeline.paused(open)
     dots.setPaused(open)
     backgrounds.about.refresh()
@@ -47,21 +51,29 @@ async function startPortfolio() {
   const sections=setupSections(enabled,dots.setColor,effects.resolveName,{
     featured:motifs.enter,about:backgrounds.about.enter,contact:backgrounds.contact.enter,
   })
-  const advanceScroll=(seconds:number)=>scroll?.raf(seconds*1000)
+  const advanceScroll=(seconds:number)=>scroll.raf(seconds*1000)
   gsap.ticker.lagSmoothing(0)
-  scroll?.on('scroll',ScrollTrigger.update)
-  function scrollPage(target:number|HTMLElement,immediate=false){
-    if (!immediate) sections.navigate(target)
-    if (!scroll) {
-      const behavior=immediate||!enabled()?'instant':'smooth'
-      if (typeof target==='number') window.scrollTo({top:target,behavior})
-      else target.scrollIntoView({behavior})
-      return
-    }
-    if (target instanceof HTMLElement) scroll.resize()
-    scroll.scrollTo(target,{immediate:immediate||!enabled(),duration:.5,easing:scrollEase})
-  }
-  setupPageScrollbar(scrollPage)
+  scroll.on('scroll',ScrollTrigger.update)
+  const rail=setupPageScrollbar((target, immediate)=>{
+    navigation.cancel()
+    scroll.scrollTo(target,{immediate})
+  },(section,button)=>navigation.jump(section,button))
+  const navigation=setupNavigation(rail,enabled,(target,duration,arrive)=>{
+    sections.navigate(target)
+    scroll.resize()
+    scroll.scrollTo(target.dataset.section==='hero'||target.id==='home'?0:target,{
+      immediate: duration===0,
+      duration: duration/1000,
+      easing: routeEase,
+      onComplete: () => {
+        arrive()
+        sections.finishNavigation()
+      },
+    })
+  },()=>{
+    scroll.stop()
+    scroll.start()
+  })
   const portrait = document.querySelector<HTMLImageElement>('.about-portrait')!
   recoverImage(portrait)
   setImage(portrait, 'about-portrait', 640)
@@ -109,9 +121,10 @@ async function startPortfolio() {
     motifs.refreshMotion()
     backgrounds.about.refresh()
     backgrounds.contact.refresh()
-    if(enabled() && scroll) gsap.ticker.add(advanceScroll)
+    if(enabled()) gsap.ticker.add(advanceScroll)
     else{
-      scrollPage(window.scrollY,true)
+      navigation.cancel()
+      scroll.scrollTo(window.scrollY,{immediate:true})
       gsap.ticker.remove(advanceScroll)
     }
     if(!enabled()){
@@ -192,16 +205,6 @@ async function startPortfolio() {
       focused.scrollIntoView({block:'center',behavior:'instant'})
     }
   })
-  for(const link of document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]:not([data-project-chip])')){
-    link.onclick=event=>{
-      if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey) return
-      const target=document.querySelector<HTMLElement>(link.hash)!
-      event.preventDefault()
-      if(location.hash!==link.hash) history.pushState(null,'',link.hash)
-      scrollPage(target)
-      target.focus({preventScroll:true})
-    }
-  }
   hover('[data-copy-email]',button=>{
     if(!enabled()) return
     const icon=button.querySelector('svg')!

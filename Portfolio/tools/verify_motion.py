@@ -17,6 +17,7 @@ from playwright.sync_api import sync_playwright
 import http.server
 
 from verify_colors import Quiet, SITE, SPEC
+from verify_navigation import navigation, navigation_performance
 
 PROJECTS = ('hazard', 'evaluator', 'mapping')
 # The independent reference is the recorded Hazard Grid centerline in the portfolio brief assets.
@@ -415,6 +416,12 @@ def verify_case(case, url, out, history, modes):
             except Exception as exc:
                 errors['input modes']=str(exc)
             print(f'{dest.name} input modes: {errors.get("input modes","PASS")}',flush=True)
+        if modes and not history:
+            try:
+                navigation(browser,url,w,h,theme,dest)
+            except Exception as exc:
+                errors['navigation']=str(exc)
+            print(f'{dest.name} navigation: {errors.get("navigation","PASS")}',flush=True)
         browser.close()
     return {'case':dest.name,'errors':errors}
 
@@ -448,6 +455,15 @@ def main():
     try:
         with ThreadPoolExecutor(max_workers=2) as pool:
             rows=list(pool.map(lambda case:verify_case(case,url,args.out,args.history,not args.effects_only),cases))
+        if not (args.effects_only or args.history):
+            with sync_playwright() as p:
+                browser=p.chromium.launch(channel='chrome')
+                for (w,h,theme), row in zip(cases,rows):
+                    try:
+                        navigation_performance(browser,url,w,h,theme)
+                    except Exception as exc:
+                        row['errors']['navigation 4x CPU']=str(exc)
+                    print(f"{row['case']} navigation 4x CPU: {row['errors'].get('navigation 4x CPU','PASS')}",flush=True)
         (args.out/'results.json').write_text(json.dumps(rows,indent=2),encoding='utf-8')
         return int(any(row['errors'] for row in rows))
     finally:

@@ -55,11 +55,11 @@
 .page-scroll-ui:is(:hover,:focus-within,[data-scrolling],[data-dragging]) .page-scroll-markers button{pointer-events:auto}
 .page-scroll-markers button:is(:hover,[aria-current=location]){border-color:currentColor}
 .page-scroll-markers button:focus-visible{outline-color:currentColor;outline-offset:-3px}
-@media(min-width:701px){
+@media(min-width:768px){
   html[data-scrollbar-ready]{scrollbar-width:none}
   html[data-scrollbar-ready]::-webkit-scrollbar{display:none}
 }
-@media(max-width:700px){
+@media(max-width:767px){
   #page-scrollbar,.page-scroll-markers{display:none}
   .page-progress{
     display:block;

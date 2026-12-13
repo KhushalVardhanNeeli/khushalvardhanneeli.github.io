@@ -1,0 +1,234 @@
+"""Browser assertions for the hazard-grid route navigation."""
+import json
+from PIL import Image, ImageChops
+
+from verify_colors import capture
+
+
+MONITOR = """() => {
+  const root = document.documentElement;
+  const agent = document.querySelector('.route-agent');
+  const trail = document.querySelector('.route-trail');
+  const history = window.navFrames = [];
+  const observe = (now) => {
+    const flight = agent.getAnimations()[0]?.effect;
+    const frames = flight?.getKeyframes();
+    if (frames || root.dataset.navigating !== undefined) {
+      const matrix = getComputedStyle(agent).transform;
+      history.push({
+        now, y: scrollY, flight: flight?.getComputedTiming().progress,
+        agent: matrix === 'none' ? null : new DOMMatrixReadOnly(matrix).m42 / agent.offsetHeight,
+        route: frames?.map(frame => [frame.computedOffset, frame.transform]),
+        timing: flight?.getTiming(),
+      });
+    }
+    requestAnimationFrame(observe);
+  };
+  requestAnimationFrame(observe);
+  window.navArrivals = [];
+  new MutationObserver(changes => {
+    for (const {target} of changes) {
+      if (target.dataset.routeArrival === undefined) continue;
+      const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+      const maximum = root.scrollHeight - root.clientHeight;
+      const expected = target.dataset.section === 'hero' ? 0 :
+        Math.min(maximum, Math.round(target.getBoundingClientRect().top + scrollY - margin));
+      const pulse = target.querySelector('.section-number').getAnimations({subtree:true});
+      window.navArrivals.push({
+        now: performance.now(), y: scrollY, expected,
+        id: target.dataset.section, pulses: pulse.map(a => a.effect.getTiming().duration),
+        fade: trail.getAnimations().map(a => a.effect.getTiming().duration),
+      });
+    }
+  }).observe(document.querySelector('main'), {subtree:true, attributes:true, attributeFilter:['data-route-arrival']});
+}"""
+
+
+def ready(page, url):
+    page.goto(url, wait_until='load')
+    page.wait_for_function("document.documentElement.dataset.motion && document.documentElement.dataset.scrollbarReady !== undefined")
+    page.evaluate('document.fonts.ready')
+
+
+def screenshot(page, path, clip=None):
+    # The compositor capture avoids Playwright waiting for an active animation.
+    capture(page, path)
+    with Image.open(path) as source:
+        image = source.convert('RGB')
+    return image.crop(clip) if clip else image
+
+
+def focus_contact(page, link):
+    for _ in range(6):
+        page.keyboard.press('Tab')
+        if link.evaluate("link => link === document.activeElement"):
+            return
+    raise AssertionError('Keyboard could not reach Contact')
+
+
+def verify_route(page):
+    page.wait_for_function("navArrivals.some(arrival => arrival.id === 'contact')")
+    frames, arrival = page.evaluate('[navFrames, navArrivals.at(-1)]')
+    assert frames, 'Agent never appeared'
+    flight = next(frame for frame in frames if frame.get('route'))
+    assert len(flight['route']) == 6, flight
+    assert flight['timing']['duration'] == 550 and flight['timing']['delay'] == 850, flight
+    stops = [
+        float(transform.removeprefix('translateY(').removesuffix('%)')) / 100
+        for _, transform in flight['route']
+    ]
+    assert all(a < b for a, b in zip(stops, stops[1:])), stops
+    assert all(abs(offset * 5 - round(offset * 5)) < .001 for offset, _ in flight['route']), flight
+    traveling = [frame for frame in frames if 0 < frame.get('flight', 0) < 1 and frame['agent'] is not None]
+    assert len(traveling) >= 5, traveling
+    assert traveling[-1]['agent'] > stops[-1] - .09, (traveling[-1], stops)
+    for frame in traveling:
+        step = min(4, int(frame['flight'] * 5))
+        between = frame['flight'] * 5 - step
+        expected = stops[step] + (stops[step+1] - stops[step]) * between
+        assert abs(frame['agent'] - expected) < .015, (frame, expected)
+    assert abs(arrival['y'] - arrival['expected']) <= 2, arrival
+    assert abs(arrival['now'] - traveling[-1]['now']) < 100, arrival
+    assert arrival['pulses'].count(220) == 2 and 600 in arrival['fade'], arrival
+    assert page.locator('nav [href="#contact"]').get_attribute('aria-current') == 'location'
+    assert page.locator('.page-scroll-markers button[aria-label="Contact"]').get_attribute('aria-current') == 'location'
+    return arrival
+
+
+def navigation(browser, url, width, height, theme, dest):
+    evidence = {}
+    for mode in ('mouse','keyboard','touch'):
+        ctx = browser.new_context(viewport={'width':width,'height':height}, color_scheme=theme, has_touch=mode=='touch')
+        page = ctx.new_page()
+        ready(page, url)
+        link = page.locator('nav [href="#contact"]')
+        page.wait_for_timeout(680)
+        page.evaluate(MONITOR)
+        if mode != 'touch':
+            bounds = link.bounding_box()
+            x,y = int(bounds['x']),int(bounds['y'])
+            clip=(x-4,y+4,round(x+bounds['width']+4),round(y+bounds['height']-4))
+            before = screenshot(page,dest/f'nav-{mode}-before.png',clip)
+            if mode=='mouse':
+                page.mouse.move(x+bounds['width']/2,y+bounds['height']/2)
+            else:
+                focus_contact(page,link)
+            page.wait_for_function("getComputedStyle(document.querySelector('nav [href=\"#contact\"] .nav-brackets')).opacity === '1'")
+            after = screenshot(page,dest/f'nav-{mode}-hover.png',clip)
+            delta = ImageChops.difference(before,after)
+            assert delta.crop((0,0,delta.width,6)).getbbox(), 'No bracket pixels above the link'
+            colors = link.evaluate("""e => [getComputedStyle(e).color,
+              getComputedStyle(e.querySelector('i')).borderTopColor,
+              getComputedStyle(e.querySelector('.nav-brackets')).borderTopWidth]""")
+            assert colors[0] == colors[1] == ('rgb(215, 65, 0)' if theme=='light' else 'rgb(255, 77, 0)'), colors
+            if mode=='keyboard':
+                assert colors[2]=='1px', colors
+                page.keyboard.press('Enter')
+            else:
+                page.mouse.click(x+bounds['width']/2,y+bounds['height']/2)
+        else:
+            link.tap()
+        page.wait_for_function("document.querySelector('nav [href=\"#contact\"]').hasAttribute('data-route-lock')")
+        if mode=='mouse':
+            screenshot(page,dest/'nav-click.png')
+            page.wait_for_function("""() => {
+              const p = document.querySelector('.route-agent').getAnimations()[0]?.effect.getComputedTiming().progress;
+              return p > .29 && p < .82;
+            }""")
+            screenshot(page,dest/'nav-travel.png')
+        evidence[mode] = verify_route(page)
+        if mode=='mouse':
+            screenshot(page,dest/'nav-arrival.png')
+        ctx.close()
+
+    page = browser.new_page(viewport={'width':width,'height':height}, color_scheme=theme)
+    ready(page,url)
+    page.evaluate(MONITOR)
+    page.locator('nav [href="#contact"]').click()
+    page.wait_for_timeout(940)
+    page.locator('nav [href="#about"]').click()
+    page.wait_for_function("navArrivals.some(a => a.id === 'about')")
+    assert page.evaluate("navArrivals.map(a => a.id)") == ['about']
+    assert page.locator('nav [href="#about"]').get_attribute('aria-current') == 'location'
+    if width >= 768:
+        marker = page.locator('.page-scroll-markers [aria-label="Hero"]')
+        track = page.locator('#page-scrollbar').bounding_box()
+        page.mouse.move(track['x'] + 1,track['y'] + track['height']/2)
+        marker.click()
+        page.wait_for_function("navArrivals.at(-1)?.id === 'hero'")
+        assert page.evaluate('scrollY') == 0
+    # Opening the game during a running route must stop the agent and scroll.
+    page.goto(url+'#featured')
+    page.wait_for_function("document.documentElement.dataset.motion === 'on'")
+    page.locator('#open-feature').wait_for()
+    page.evaluate("""() => {
+      document.querySelector('nav [href="#contact"]').click();
+      document.querySelector('#open-feature').click();
+    }""")
+    page.wait_for_selector('.play-board')
+    assert page.locator('.route-agent').is_hidden()
+    assert page.locator('.route-trail').is_hidden()
+    assert page.evaluate("document.documentElement.dataset.navigating === undefined")
+    locked = page.evaluate('scrollY')
+    page.evaluate("""() => document.querySelector('nav [href="#about"]').click()""")
+    page.wait_for_timeout(260)
+    assert page.evaluate('scrollY') == locked
+    page.keyboard.press('Escape')
+    assert page.locator('#open-feature').evaluate('e=>e===document.activeElement')
+    page.context.close()
+
+    for mode in ('reduced', 'off'):
+        page = browser.new_page(viewport={'width':width,'height':height}, color_scheme=theme,
+                                reduced_motion='reduce' if mode=='reduced' else 'no-preference')
+        ready(page,url)
+        if mode=='off':
+            page.locator('#motion').click()
+        page.evaluate(MONITOR)
+        page.locator('nav [href="#featured"]').click()
+        assert page.locator('#featured[data-route-arrival]').count() == 1
+        assert page.evaluate("Math.abs(document.querySelector('#featured').getBoundingClientRect().top - 85)") <= 2
+        assert page.evaluate("navFrames.length === 0 && navArrivals.at(-1).pulses.length === 0")
+        page.locator('#open-feature').click()
+        page.wait_for_selector('.play-board')
+        page.evaluate("""() => {
+          document.querySelector('nav [href="#contact"]').click();
+          document.querySelector('.page-scroll-markers button:last-child').click();
+        }""")
+        assert page.locator('.route-agent').is_hidden()
+        assert page.evaluate('navArrivals.length') == 1
+        page.keyboard.press('Escape')
+        assert page.locator('#open-feature').evaluate('e=>e===document.activeElement')
+        page.context.close()
+
+    page = browser.new_page(viewport={'width':width,'height':height},color_scheme=theme)
+    ready(page,url+'?nav=flip')
+    page.locator('nav [href="#about"]').hover()
+    assert page.locator('nav [href="#about"] .roll-letter').count() == len('About')
+    assert page.locator('nav [href="#about"] .nav-brackets').is_hidden()
+    page.context.close()
+    (dest/'nav-timings.json').write_text(json.dumps(evidence,indent=2),encoding='utf-8')
+
+
+def navigation_performance(browser,url,width,height,theme):
+    page=browser.new_page(viewport={'width':width,'height':height},color_scheme=theme,has_touch=width<768)
+    ready(page,url)
+    page.wait_for_timeout(1450)
+    cdp=page.context.new_cdp_session(page)
+    cdp.send('Emulation.setCPUThrottlingRate',{'rate':4})
+    page.evaluate("""() => {
+      window.navTasks = [];
+      const observe = list => navTasks.push(...list.getEntries().map(e=>({start:e.startTime,duration:e.duration})));
+      window.navObserver = new PerformanceObserver(observe);
+      navObserver.observe({type:'longtask'});
+      window.navTestStart = performance.now();
+    }""")
+    link=page.locator('nav [href="#contact"]')
+    if width<768:
+        link.tap()
+    else:
+        link.click()
+    page.locator('#contact[data-route-arrival]').wait_for(state='attached')
+    page.wait_for_timeout(1250)
+    long_tasks=page.evaluate('navTasks.filter(task=>task.start >= navTestStart && task.duration > 50)')
+    page.context.close()
+    assert not long_tasks, long_tasks

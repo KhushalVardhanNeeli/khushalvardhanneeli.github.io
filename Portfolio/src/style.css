@@ -52,7 +52,6 @@ header{color:var(--text);top:0;inset-inline:0;padding:var(--chrome-top) var(--ed
 [data-header-scrolled] header{
   background:var(--header-bg);color:var(--header-ink);
 }
-[data-header-scrolled] .mark span{color:var(--header-hover)}
 [data-header-hidden] header{transform:translateY(-100%)}
 header:has(:focus-visible){transform:none;transition:none}
 header a,header button,footer button{pointer-events:auto}
@@ -62,11 +61,10 @@ button,nav{user-select:none}
 button{font:inherit;cursor:pointer;background:none;border:0;padding:0}
 :focus-visible{outline:2px solid var(--hover);outline-offset:4px}
 .mark{font-size:2.25rem;font-weight:780;line-height:.92;letter-spacing:-.045em;padding:5px 4px 5px 0}
-.mark span,.period{color:var(--period)}
+.period{color:var(--period)}
 nav{display:flex;align-items:center;gap:clamp(12px,2.1vw,34px)}
 nav a{padding-block:10px}
 [data-header-scrolled] header :is(a,button):hover{color:var(--header-hover)}
-:root:is([data-palette=about],[data-palette=experience]) header nav a:hover{color:var(--header-ink);text-decoration:line-through}
 
 #theme,[data-copy-email]{display:grid;place-items:center;width:44px;height:44px}
 .theme-disc{border:1.6px solid currentColor;border-radius:50%;width:19px;height:19px;position:relative;overflow:hidden;display:block;transition:rotate .45s cubic-bezier(.22,1,.36,1)}

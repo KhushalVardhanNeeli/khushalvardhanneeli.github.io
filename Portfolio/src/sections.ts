@@ -299,6 +299,7 @@ export function setupSections(
     if(!force && active && y===lastPaletteScroll) return
     const upward=y<lastPaletteScroll
     lastPaletteScroll=y
+    if (!force && destination && root.hasAttribute('data-navigating')) return
     const line=innerHeight*(upward?1-paletteLine:paletteLine)
     const index=states.findIndex(({section})=>section.getBoundingClientRect().top>line)
     const candidate=states[index<0?states.length-1:Math.max(0,index-1)]
@@ -341,7 +342,7 @@ export function setupSections(
   }
 
   function reveal(state: Entrance) {
-    if (!ready || state.section.dataset.entrance !== 'waiting') return
+    if (!ready || root.hasAttribute('data-navigating') || state.section.dataset.entrance !== 'waiting') return
     const bounds = state.section.getBoundingClientRect()
     const visible = Math.min(bounds.bottom, innerHeight) - Math.max(bounds.top, 0)
     if (visible < Math.min(bounds.height, innerHeight) * .35 - 1) return
@@ -410,19 +411,21 @@ export function setupSections(
   })
 
   const featured = states.find(({ name }) => name === 'featured')!.section
+  const parallaxFrame = featured.querySelector<HTMLElement>('.frame-back')!
   const parallax = ScrollTrigger.create({
     trigger: featured, start: 'top bottom', end: 'bottom top',
     onUpdate: self => setParallax(self.progress),
   })
   function setParallax(progress: number) {
-    featured.style.setProperty('--parallax', enabled() ? ((.5 - progress) * 30) + 'px' : '0px')
+    parallaxFrame.style.transform = enabled() ? 'translateY(' + ((.5 - progress) * 24) + 'px)' : ''
   }
   let previousScroll = Math.max(0, scrollY)
+  let heroEnd = states[0].section.offsetHeight
   let downwardTravel = 0
   function updateHeader() {
     const current = Math.max(0, scrollY)
     const delta = current - previousScroll
-    const beyondHero = states[0].section.getBoundingClientRect().bottom <= 1
+    const beyondHero = current >= heroEnd - 1
     previousScroll = current
     root.toggleAttribute('data-header-scrolled', current > 1)
     if (!beyondHero || delta < 0) {
@@ -448,6 +451,7 @@ export function setupSections(
     layoutChanged = true
     layoutFrame = requestAnimationFrame(() => {
       layoutFrame = 0
+      heroEnd = states[0].section.offsetHeight
       parallax.refresh()
       syncPalette()
       updateHeader()
@@ -462,6 +466,11 @@ export function setupSections(
         : states.find(state => state.section === target || state.section.contains(target))
           ?? (target.id === 'home' ? states[0] : undefined)
       if (destination && destination !== active) select(destination)
+    },
+    finishNavigation() {
+      const state = destination ?? active
+      releaseDestination()
+      if (state) requestAnimationFrame(() => reveal(state))
     },
     ready() {
       ready = true

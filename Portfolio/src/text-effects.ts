@@ -54,11 +54,13 @@ export function setupTextEffects(enabled: () => boolean) {
     window.addEventListener('blur', settle)
   }
 
-  document.querySelectorAll<HTMLElement>('nav a, #place').forEach(label => {
+  const flip = new URLSearchParams(location.search).get('nav') === 'flip'
+  const navLabels = flip ? 'nav a, ' : ''
+  document.querySelectorAll<HTMLElement>(navLabels + '#place').forEach(label => {
     if (label.matches('a')) label.setAttribute('aria-label', label.textContent!)
     setRollText(label, label.textContent!)
   })
-  hover('nav a, #motion, .location', label => {
+  hover(navLabels + '#motion, .location', label => {
     if (!enabled()) return
     label.classList.add('rolling')
     return () => label.classList.remove('rolling')
