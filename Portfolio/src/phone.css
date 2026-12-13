@@ -1,0 +1,16 @@
+@import './style.css';
+@import './closing.css';
+@import './project-index.css';
+@import './navigation.css';
+@import './phone-profile.css';
+
+.page-scroll-ui{
+  display:none;
+  position:fixed;
+  inset:var(--scrollbar-header,0px) 0 0 auto;
+  z-index:4;
+  color:var(--text);
+  pointer-events:none;
+}
+[data-scrollbar-ready] .page-scroll-ui{display:block}
+[data-header-hidden] .page-scroll-ui{top:0}

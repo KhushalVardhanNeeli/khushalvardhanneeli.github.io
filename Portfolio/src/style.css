@@ -146,3 +146,15 @@ html[data-theme-reveal]::view-transition{pointer-events:none}
 #dots{z-index:1}
 [data-dots]>.hero,[data-dots]>.index-layout,[data-dots]>.section-number,[data-dots]>h2,[data-dots]>.projects-intro{position:relative;z-index:2}
 body::before{z-index:2}
+
+.skip-link{
+  position:fixed;
+  inset:8px auto auto var(--edge);
+  z-index:10;
+  padding:8px 12px;
+  color:var(--header-ink);
+  background:var(--header-bg);
+  border:1px solid currentColor;
+  transform:translateY(calc(-100% - 12px));
+}
+.skip-link:focus{transform:none;outline-offset:2px}

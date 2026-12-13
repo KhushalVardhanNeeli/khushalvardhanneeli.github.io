@@ -1,4 +1,3 @@
-import { animate } from 'motion'
 import { featuredDescription, featuredProjects, featuredTitle, projectAction, projects, type Project } from './projects'
 import type { FeaturedMotif } from './motifs'
 import {loadGame} from './load-game'
@@ -14,7 +13,13 @@ function repositoryLink(project: Project, label: string) {
   link.setAttribute('aria-label', label + ' (opens in a new tab)')
   return link
 }
-export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMotif)=>void,setGameOpen:(open:boolean)=>void){
+type ProjectEffects = {
+  animate?: typeof import('motion').animate
+  previews?: (entries: Map<Project, HTMLAnchorElement>, enabled: () => boolean, view: () => string) => () => void
+  singleImage?: boolean
+}
+export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMotif)=>void,setGameOpen:(open:boolean)=>void,effects: ProjectEffects = {}){
+  const {animate, previews, singleImage=false}=effects
   const catalog=byId('catalog'),filters=byId('filters'),detail=byId<HTMLDialogElement>('project-detail')
   let selected='All',view='list'
   const featured=featuredProjects
@@ -97,7 +102,7 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
     cancelAnimationFrame(frameUpdate)
     const updateImages=()=>{
       updateFrame(frontFrame,media.front,media.legend.split(' / ')[1])
-      updateFrame(backFrame,media.back,media.legend.split(' / ')[0],768)
+      if (!singleImage) updateFrame(backFrame,media.back,media.legend.split(' / ')[0],768)
     }
     if (enabled() && frontFrame.querySelector('img')) {
       // Let the title and incoming motif reach a frame before swapping the
@@ -114,6 +119,7 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
   const first=featured[0]
   byId('open-feature').onclick=()=>open(first,byId('open-feature'))
   for(const [frame,name,limit] of [[frontFrame,first.feature!.front,960],[backFrame,first.feature!.back,768]] as const){
+    if (singleImage && frame === backFrame) continue
     const image=frame.querySelector('img')!
     recoverImage(image)
     setImage(image,name,limit)
@@ -124,40 +130,26 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
     nearFeatured.disconnect()
     const ratio=Math.min(devicePixelRatio,2)
     const front=frontFrame.querySelector('img')!.clientWidth
-    const back=backFrame.querySelector('img')!.clientWidth
+    const back=singleImage ? 0 : backFrame.querySelector('img')!.clientWidth
     for(const project of featured.slice(1)){
       warmImage(project.feature!.front,front*ratio)
-      warmImage(project.feature!.back,back*ratio)
+      if (!singleImage) warmImage(project.feature!.back,back*ratio)
     }
   },{rootMargin:'280px'})
   nearFeatured.observe(section)
   byId('feature-prev').onclick=()=>showFeature(featuredIndex-1)
   byId('feature-next').onclick=()=>showFeature(featuredIndex+1)
   const entries=new Map<Project,HTMLAnchorElement>()
-  let previewTimer=0
-  const stopPreview=()=>{clearInterval(previewTimer);for(const [p,link] of entries){
-    setImage(link.querySelector('img')!,p.thumbnail,view==='grid'?960:240)
-  }}
-  projects.forEach(p=>{
-    const link=catalog.querySelector<HTMLAnchorElement>('[data-id="'+p.id+'"]')!
+  for(const project of projects){
+    const link=catalog.querySelector<HTMLAnchorElement>('[data-id="'+project.id+'"]')!
     const image=link.querySelector('img')!
     recoverImage(image)
-    setImage(image,p.thumbnail,240)
-    function preview(){
-      stopPreview()
-      if(p.alternate&&enabled()&&view==='list'){
-        warmImage(p.alternate,125*Math.min(devicePixelRatio,1.9))
-        let alternate=false
-        previewTimer=window.setInterval(()=>{
-          alternate=!alternate
-          setImage(image,alternate?p.alternate!:p.thumbnail,240)
-        },650)
-      }
-    }
-    link.onpointerenter=preview;link.onfocus=preview;link.onpointerleave=stopPreview;link.onblur=()=>{delete link.dataset.chipFocus;stopPreview()}
-    entries.set(p,link)
-  })
-  const animations=new Set<ReturnType<typeof animate>>()
+    setImage(image,project.thumbnail,240)
+    link.addEventListener('blur',()=>{delete link.dataset.chipFocus})
+    entries.set(project,link)
+  }
+  const stopPreview=previews?.(entries,enabled,()=>view)
+  const animations=new Set<ReturnType<NonNullable<ProjectEffects['animate']>>>()
   function cancelTransitions(){
     for(const animation of animations)animation.cancel()
     animations.clear()
@@ -165,10 +157,10 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
   }
   function change(nextTag:string,nextView:string){
     if(view!==nextView) window.getSelection()?.removeAllRanges()
-    stopPreview();cancelTransitions()
+    stopPreview?.();cancelTransitions()
     const old=new Map<HTMLElement,DOMRect>()
-    const origin=catalog.getBoundingClientRect()
-    for(const el of entries.values())if(!el.hidden)old.set(el,el.getBoundingClientRect())
+    const origin=animate && enabled() ? catalog.getBoundingClientRect() : undefined
+    if (origin) for(const el of entries.values())if(!el.hidden)old.set(el,el.getBoundingClientRect())
     selected=nextTag;view=nextView;catalog.dataset.view=view
     let count=0
     for(const [p,link] of entries){
@@ -177,7 +169,7 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
       if(!link.hidden)count++
     }
     const transition={duration:.42,ease:[.22,1,.36,1] as [number,number,number,number]}
-    if(enabled()) for(const el of entries.values()){
+    if(animate && origin) for(const el of entries.values()){
       const before=old.get(el)
       if(el.hidden && before){
         const ghost=el.cloneNode(true) as HTMLElement
@@ -237,5 +229,5 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
       highlightTimer=window.setTimeout(()=>row.classList.remove('project-highlight'),1600)
     })
   }
-  return ()=>{if(!enabled()){stopPreview();cancelTransitions()}}
+  return ()=>{if(!enabled()){stopPreview?.();cancelTransitions()}}
 }

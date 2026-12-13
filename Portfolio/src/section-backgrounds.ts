@@ -163,7 +163,7 @@ const paintFrontier: Paint = (context, { elapsed, reveal: progress, pointer, sti
   dot(context,point,.7,opacity)
 }
 
-function setupBackground(canvas: HTMLCanvasElement, draw: Paint, enabled: () => boolean, getPointer: () => Point | undefined) {
+function setupBackground(canvas: HTMLCanvasElement, draw: Paint, enabled: () => boolean, getPointer: () => Point | undefined, once: boolean) {
   const context = canvas.getContext('2d')!
   const section = canvas.closest('section')!
   const ink = getComputedStyle(document.documentElement).getPropertyValue('--ice-blue').trim()
@@ -176,7 +176,7 @@ function setupBackground(canvas: HTMLCanvasElement, draw: Paint, enabled: () => 
   let lastPaintWasStill = false
   let width = 0
   let height = 0
-  const maxScale = matchMedia('(pointer: coarse)').matches ? 1.5 : 2
+  const maxScale = once || matchMedia('(pointer: coarse)').matches ? 1.5 : 2
 
   function paint(still: boolean) {
     if (!width || !height) return
@@ -213,11 +213,19 @@ function setupBackground(canvas: HTMLCanvasElement, draw: Paint, enabled: () => 
       paint(false)
       lastFrame = now
     }
+    if (once && revealTime >= entranceDuration) {
+      paint(true)
+      return
+    }
     request = requestAnimationFrame(animate)
   }
 
   function refresh() {
     const inView = visible && !document.hidden
+    if (inView && once && revealTime >= entranceDuration) {
+      paint(true)
+      return
+    }
     if (inView && entered && enabled()) {
       if (!request) request = requestAnimationFrame(animate)
       return
@@ -249,16 +257,16 @@ function setupBackground(canvas: HTMLCanvasElement, draw: Paint, enabled: () => 
   }
 }
 
-export function setupSectionBackgrounds(enabled: () => boolean) {
+export function setupSectionBackgrounds(enabled: () => boolean, once = false) {
   let pointer: Point | undefined
-  if (matchMedia('(hover: hover) and (pointer: fine)').matches) window.addEventListener('pointermove',event => {
+  if (!once && matchMedia('(hover: hover) and (pointer: fine)').matches) window.addEventListener('pointermove',event => {
     if (event.pointerType !== 'touch') pointer = [event.clientX,event.clientY]
   },{ passive: true })
   document.documentElement.addEventListener('pointerleave',() => { pointer = undefined })
   window.addEventListener('blur',() => { pointer = undefined })
 
   return {
-    about: setupBackground(document.querySelector<HTMLCanvasElement>('#about-motion')!,paintGrid,enabled,() => pointer),
-    contact: setupBackground(document.querySelector<HTMLCanvasElement>('#contact-motion')!,paintFrontier,enabled,() => pointer),
+    about: setupBackground(document.querySelector<HTMLCanvasElement>('#about-motion')!,paintGrid,enabled,() => pointer,once),
+    contact: setupBackground(document.querySelector<HTMLCanvasElement>('#contact-motion')!,paintFrontier,enabled,() => pointer,once),
   }
 }

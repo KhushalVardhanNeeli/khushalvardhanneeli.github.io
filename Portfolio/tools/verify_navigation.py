@@ -98,7 +98,8 @@ def verify_route(page):
     assert abs(arrival['agentPosition'] - stops[-1]) < .006, (arrival, stops[-1])
     assert arrival['pulses'].count(220) == 2 and 600 in arrival['fade'], arrival
     assert page.locator('nav [href="#contact"]').get_attribute('aria-current') == 'location'
-    assert page.locator('.page-scroll-markers button[aria-label="Contact"]').get_attribute('aria-current') == 'location'
+    if page.locator('html').get_attribute('data-phone') is None:
+        assert page.locator('.page-scroll-markers button[aria-label="Contact"]').get_attribute('aria-current') == 'location'
     return arrival
 
 
@@ -194,6 +195,10 @@ def navigation(browser, url, width, height, theme, dest):
         ready(page,url)
         if mode=='off':
             page.locator('#motion').click()
+            if width < 768:
+                # On phones the switch is in Contact and scrolling down hides the header.
+                page.evaluate('scrollTo(0,0)')
+                page.wait_for_function("scrollY===0 && !document.documentElement.hasAttribute('data-header-hidden')")
         page.evaluate(MONITOR)
         page.locator('nav [href="#featured"]').click()
         assert page.locator('#featured[data-route-arrival]').count() == 1
@@ -203,7 +208,7 @@ def navigation(browser, url, width, height, theme, dest):
         page.wait_for_selector('.play-board')
         page.evaluate("""() => {
           document.querySelector('nav [href="#contact"]').click();
-          document.querySelector('.page-scroll-markers button:last-child').click();
+          document.querySelector('.page-scroll-markers button:last-child')?.click();
         }""")
         assert page.locator('.route-agent').is_hidden()
         assert page.evaluate('navArrivals.length') == 1, 'The game accepted a navigation attempt'
@@ -214,8 +219,11 @@ def navigation(browser, url, width, height, theme, dest):
     page = browser.new_page(viewport={'width':width,'height':height},color_scheme=theme)
     ready(page,url+'?nav=flip')
     page.locator('nav [href="#about"]').hover()
-    assert page.locator('nav [href="#about"] .roll-letter').count() == len('About')
-    assert page.locator('nav [href="#about"] .nav-brackets').is_hidden()
+    if width < 768:
+        assert page.locator('nav [href="#about"] .roll-letter').count() == 0
+    else:
+        assert page.locator('nav [href="#about"] .roll-letter').count() == len('About')
+        assert page.locator('nav [href="#about"] .nav-brackets').is_hidden()
     page.context.close()
     (dest/'nav-timings.json').write_text(json.dumps(evidence,indent=2),encoding='utf-8')
 

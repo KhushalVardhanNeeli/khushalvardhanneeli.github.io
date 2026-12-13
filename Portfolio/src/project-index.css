@@ -60,9 +60,6 @@ h2{margin:0;font-size:clamp(2.25rem,6vw,5rem);font-weight:780;line-height:.92;le
 .project img{display:none;pointer-events:none}
 .link-tab-note{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
 #views{user-select:none}
-#catalog:not(:has(.project-highlight)) .project:hover,.project:focus-visible:not([data-chip-focus]){box-shadow:inset 4px 0 var(--accent);color:var(--text)}
-#catalog:not(:has(.project-highlight)) .project:is(:hover,:focus-visible:not([data-chip-focus])) :is(.number,.year,.project-tags){color:inherit}
-#catalog[data-view=list]:not(:has(.project-highlight)) .project:is(:hover,:focus-visible:not([data-chip-focus])) img{display:block;position:absolute;pointer-events:none;z-index:1;right:9%;bottom:68%;width:125px;height:82px;object-fit:contain;background:var(--surface);border:1px solid var(--rule)}
 #catalog[data-view=grid]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding-top:20px}
 [data-view=grid] .project{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;aspect-ratio:1;min-height:0;overflow:hidden;padding:0 0 8px;gap:3px}
 [data-view=grid] .project[hidden]{display:none}
@@ -150,11 +147,6 @@ dialog.game-overlay{
 }
 #catalog .project-highlight{box-shadow:inset 4px 0 var(--accent);color:var(--text)}
 #catalog .project-highlight :is(.project-title,.number,.year,.project-tags){background:none;color:inherit}
-#catalog[data-view=list] .project-highlight img{
-  display:block;position:absolute;pointer-events:none;z-index:3;right:6%;bottom:88%;
-  width:clamp(116px,22vw,180px);height:clamp(80px,13vw,112px);
-  object-fit:contain;background:var(--surface);border:1px solid var(--rule)
-}
 
 @media(max-width:1000px){
   .index-layout{grid-template-columns:minmax(105px,25%) minmax(0,1fr);gap:16px}

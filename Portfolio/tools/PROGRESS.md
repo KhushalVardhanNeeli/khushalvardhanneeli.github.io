@@ -1,3 +1,13 @@
+# Phone profile
+
+- [x] Measure the published baseline with three Lighthouse runs per form factor and collect 390 × 844 cold-network scroll and idle traces.
+- [x] Stop continuous phone work and verify the settled dots, canvases and Featured motifs.
+- [x] Wrap Work filters, use one Featured image, place the clock and motion controls in Contact, and add the keyboard skip link.
+- [x] Measure the split phone delivery and compare the desktop and tablet layouts.
+- [x] Pass the local color, motion, link, browser and Slow 4G gates.
+
+The before-and-after measurements, traces and screenshot comparison are recorded in the local final check. Chrome touch emulation covers the phone profile for this release.
+
 # Published portfolio update
 
 - [x] Step 0 - Confirm the color and motion baseline on published main.

@@ -12,13 +12,14 @@ export function setupNavigation(
   enabled: () => boolean,
   scrollRoute: ScrollRoute,
   stopScroll: () => void,
+  allowFlip = true,
 ) {
   const root = document.documentElement
   const sections = [...document.querySelectorAll<HTMLElement>('[data-section]')]
   const links = [...document.querySelectorAll<HTMLAnchorElement>('header a[href^="#"]')]
   const agent = document.querySelector<HTMLElement>('.route-agent')!
   const trail = document.querySelector<HTMLElement>('.route-trail')!
-  const flip = new URLSearchParams(location.search).get('nav') === 'flip'
+  const flip = allowFlip && new URLSearchParams(location.search).get('nav') === 'flip'
   const paletteIndex = () => Math.max(0, sections.findIndex(section => section.dataset.section === root.dataset.palette))
   const indexOf = (target: HTMLElement) => target.id === 'home' ? 0 : sections.indexOf(target)
   const position = (fraction: number) => 'translateY(' + fraction * 100 + '%)'

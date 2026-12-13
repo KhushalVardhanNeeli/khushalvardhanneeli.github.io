@@ -1,0 +1,8 @@
+#catalog:not(:has(.project-highlight)) .project:hover,.project:focus-visible:not([data-chip-focus]){box-shadow:inset 4px 0 var(--accent);color:var(--text)}
+#catalog:not(:has(.project-highlight)) .project:is(:hover,:focus-visible:not([data-chip-focus])) :is(.number,.year,.project-tags){color:inherit}
+#catalog[data-view=list]:not(:has(.project-highlight)) .project:is(:hover,:focus-visible:not([data-chip-focus])) img{display:block;position:absolute;pointer-events:none;z-index:1;right:9%;bottom:68%;width:125px;height:82px;object-fit:contain;background:var(--surface);border:1px solid var(--rule)}
+#catalog[data-view=list] .project-highlight img{
+  display:block;position:absolute;pointer-events:none;z-index:3;right:6%;bottom:88%;
+  width:clamp(116px,22vw,180px);height:clamp(80px,13vw,112px);
+  object-fit:contain;background:var(--surface);border:1px solid var(--rule)
+}

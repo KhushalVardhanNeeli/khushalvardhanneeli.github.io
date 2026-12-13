@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <script>if(location.protocol==='file:')document.documentElement.dataset.filePreview=''</script>
+<script>document.documentElement.toggleAttribute('data-phone',matchMedia('(width < 768px), (height < 500px) and (any-pointer: coarse)').matches)</script>
 <link rel="stylesheet" href="/src/portfolio.css">
 <link rel="preload" href="/assets/bricolage-site.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="description" content="Mechanical engineering and mathematics student at BITS Pilani, Hyderabad. Simulations, computer vision and game dev.">
@@ -68,6 +69,7 @@
 </script>
 </head>
 <body>
+<a class="skip-link" href="#home">Skip to content</a>
 <noscript>
   <style>
     noscript{display:block;padding:64px var(--edge);color:#0a0a0a;background:#f6f4ec}
@@ -229,6 +231,6 @@
   <div class="route-trail" aria-hidden="true" hidden></div>
   <div class="route-agent" aria-hidden="true" hidden></div>
 </div>
-<script type="module" src="/src/main.ts"></script>
+<script type="module" src="/src/start.ts"></script>
 </body></html>
 

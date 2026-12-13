@@ -288,6 +288,80 @@ def reduced(page, out):
     assert not any('playing' in x for x in page.evaluate('Object.values(motionCheck.entries)')), 'Entrance animation played under reduced motion'
 
 
+def phone_art(browser, url, width, height, theme, dest, reduced=False):
+    page = browser.new_page(viewport={'width':width,'height':height}, color_scheme=theme,
+                            has_touch=True, reduced_motion='reduce' if reduced else 'no-preference')
+    requests = []
+    page.on('request',lambda request: requests.append(request.url))
+    page.add_init_script("("+OBSERVE+")()")
+    try:
+        ready(page,url)
+        assert page.locator('html').get_attribute('data-phone') is not None
+        assert page.locator('.hero-shell .slot[data-glyph]').count()==0, 'Phone played the name scramble'
+        assert page.locator('#dots').is_hidden(), 'Phone initialized the desktop dot canvas'
+        assert not any(re.search(r'/assets/portfolio-[a-f0-9]+\.js',request) for request in requests), requests
+        assert not page.locator('#page-scrollbar').is_visible(), 'Phone uses the desktop scrollbar'
+        assert page.locator('#contact footer').count()==1, 'Phone controls are outside Contact'
+        assert page.locator('#contact footer').evaluate("footer=>getComputedStyle(footer).position")!='fixed'
+        assert page.locator('#clock .roll-letter').count()==0, 'Phone clock rolls its digits'
+        assert page.locator('nav').evaluate("e=>parseFloat(getComputedStyle(e).columnGap)")>=16
+        assert page.locator('main').evaluate("e=>e.scrollWidth<=document.documentElement.clientWidth"), 'Phone page scrolls horizontally'
+        page.keyboard.press('Tab')
+        assert page.locator(':focus').text_content()=='Skip to content'
+        assert page.locator('.skip-link').bounding_box()['y']>=0
+        page.keyboard.press('Enter')
+        page.wait_for_function("document.activeElement===document.querySelector('main')")
+        for name in ('hero','projects'):
+            go(page,name)
+            page.wait_for_function("name=>document.documentElement.dataset.palette===name",arg=name)
+            dot_style=page.locator('[data-section='+name+']').evaluate("e=>getComputedStyle(e,'::before').backgroundImage")
+            assert dot_style.startswith('url("data:image/svg+xml'), (name,dot_style)
+        for name in ('about','contact'):
+            go(page,name)
+            canvas = page.locator('#'+name+'-motion')
+            page.wait_for_function("id=>(motionCheck.calls[id]??[]).some(frame=>frame.dots.length)",arg=name+'-motion')
+            first = canvas.evaluate('e=>e.toDataURL()')
+            page.wait_for_timeout(1550)
+            drawn = frames(page,name)
+            assert len(drawn)>= (1 if reduced else 8), (name,len(drawn),'Phone entrance did not draw')
+            assert drawn[-1]['dots'], (name,'Phone entrance settled with a blank canvas')
+            image = canvas.evaluate('e=>e.toDataURL()')
+            if not reduced:
+                assert first!=image, (name,'Entrance did not change the painted canvas')
+            page.wait_for_timeout(1100)
+            assert len(frames(page,name))==len(drawn) and canvas.evaluate('e=>e.toDataURL()')==image, (name,'Phone canvas kept animating after it settled')
+            capture(page,dest,'phone-'+name+('-reduced' if reduced else ''))
+        go(page,'featured')
+        assert page.locator('.frame-back').is_hidden()
+        front = page.locator('.frame-front img')
+        page.wait_for_function("document.querySelector('.frame-front img').complete && document.querySelector('.frame-front img').naturalWidth")
+        assert front.evaluate("""img=>Math.abs(img.clientWidth/img.clientHeight-img.naturalWidth/img.naturalHeight)<.03""")
+        for index,name in enumerate(PROJECTS):
+            if index:
+                page.locator('#feature-next').evaluate('e=>e.click()')
+            art=page.locator('[data-motif='+name+']')
+            if not reduced and index:
+                art.wait_for()
+                assert art.get_attribute('data-draw-state') in ('playing','settled')
+            page.locator('[data-motif='+name+'][data-draw-state=settled]').wait_for()
+            before=art.inner_html()
+            page.wait_for_timeout(450)
+            assert art.inner_html()==before and art.evaluate('svg=>!svg.getAnimations({subtree:true}).length'), (name,'Phone motif kept animating')
+            capture(page,dest,'phone-'+name+('-reduced' if reduced else ''))
+        go(page,'projects')
+        assert page.locator('#filters').evaluate("""filters=>{
+            const rows = new Set([...filters.querySelectorAll('button')].map(e=>e.getBoundingClientRect().top));
+            const catalog=document.querySelector('#catalog').getBoundingClientRect();
+            const area=document.querySelector('.index-layout').getBoundingClientRect();
+            return (innerWidth>=768 || rows.size>1) && Math.abs(catalog.width-area.width)<1 &&
+                filters.getBoundingClientRect().bottom<catalog.top;
+        }"""), 'Phone filters do not flow above a full-width list'
+        if reduced:
+            assert not any('playing' in x for x in page.evaluate('Object.values(motionCheck.entries)')), 'Phone entrance played under reduced motion'
+    finally:
+        page.context.close()
+
+
 def historical(page, out):
     # Use the browser's own scroll and intersection delivery on older builds.
     page.clock.resume()
@@ -395,11 +469,20 @@ def verify_case(case, url, out, history, modes):
         ('about',lambda p,d:about(p,d,tuple(bytes.fromhex(SPEC[theme][1]))),False),
         ('featured',lambda p,d:featured(p,d,tuple(bytes.fromhex(SPEC[theme][3]))),False),
         ('contact',contact,False),('reduced',reduced,True)]
-    if not history:
+    if not history and w>=768:
         background=tuple(bytes.fromhex(SPEC[theme][3]))
         checks.extend((name+' draw',functools.partial(drawing,background=background,project=name),False) for name in PROJECTS)
     with sync_playwright() as p:
         browser=p.chromium.launch(channel='chrome')
+        if w < 768 and not history:
+            checks = []
+            for reduced_motion in (False,True):
+                name='phone reduced' if reduced_motion else 'phone settled effects'
+                try:
+                    phone_art(browser,url,w,h,theme,dest,reduced_motion)
+                except Exception as exc:
+                    errors[name]=str(exc)
+                print(f'{dest.name} {name}: {errors.get(name,"PASS")}',flush=True)
         for name, check, reduced_motion in checks:
             page=None
             try:
