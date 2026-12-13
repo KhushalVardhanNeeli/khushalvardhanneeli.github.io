@@ -93,20 +93,6 @@
 .contact-links li:first-child{border-top:1px solid var(--rule)}
 .contact-links a{display:flex;align-items:center;justify-content:space-between;min-height:58px;gap:12px}
 .contact-links a:hover{background:none}
-.credit-bar{
-  position:relative;
-  z-index:2;
-  display:flex;
-  align-items:center;
-  min-height:calc(56px + env(safe-area-inset-bottom,0px));
-  padding:16px var(--edge) calc(16px + env(safe-area-inset-bottom,0px));
-  border-top:1px solid var(--contact-rule);
-  background:var(--contact-canvas);
-  color:var(--contact-text);
-}
-.credit-bar p{margin:0;font:400 14px/1.4 var(--display-font)}
-
-
 @media(max-width:700px){
   .about-section,.experience-section,.contact-section{padding-block:96px 86px}
   .about-layout,.contact-layout{grid-template-columns:minmax(0,1fr)}
@@ -118,7 +104,7 @@
   .contact-links a{min-height:52px}
 }
 
-.contact-section{padding-block-end:calc(var(--footer-clearance) + 46px)}
+.contact-section{padding-block-end:calc(var(--footer-clearance) + 46px + env(safe-area-inset-bottom,0px))}
 
 .experience-content{position:relative}
 .experience-section{min-height:0}

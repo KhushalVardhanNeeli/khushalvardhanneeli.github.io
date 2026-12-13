@@ -5,6 +5,15 @@ import {loadGame} from './load-game'
 import {forgetImage,makeImage,setImage,warmImage} from './images'
 
 const byId=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
+
+function repositoryLink(project: Project, label: string) {
+  const link = document.createElement('a')
+  link.href = project.repo
+  link.target = '_blank'
+  link.rel = 'noopener noreferrer'
+  link.setAttribute('aria-label', label + ' (opens in a new tab)')
+  return link
+}
 export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMotif)=>void,setGameOpen:(open:boolean)=>void){
   const catalog=byId('catalog'),filters=byId('filters'),detail=byId<HTMLDialogElement>('project-detail')
   let selected='All',view='list'
@@ -26,8 +35,8 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
       detail.setAttribute('aria-modal','true')
       setGameOpen(true)
     }else body.append(makeImage(project.thumbnail,project.caption))
-    const source=document.createElement('a')
-    source.href=project.repo;source.className='source-link';source.textContent='View repository ↗'
+    const source=repositoryLink(project, 'View repository')
+    source.className='source-link';source.textContent='View repository ↗'
     body.append(source)
     detail.setAttribute('aria-labelledby','detail-title')
     detail.inert=false
@@ -66,11 +75,6 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
   })
   byId('detail-close').onclick=()=>detail.close()
   detail.addEventListener('click',e=>{if(e.target===detail){const r=detail.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)detail.close()}})
-  function projectLink(project:Project){
-    const link=document.createElement('a')
-    link.href=project.repo
-    return link
-  }
   const section=byId('featured')
   const frontFrame=section.querySelector('.frame-front')!
   const backFrame=section.querySelector('.frame-back')!
@@ -127,7 +131,7 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
     setImage(link.querySelector('img')!,p.thumbnail,view==='grid'?960:240)
   }}
   projects.forEach((p,index)=>{
-    const link=projectLink(p);link.className='project';link.dataset.id=p.id
+    const link=repositoryLink(p, p.title);link.className='project';link.dataset.id=p.id
     link.innerHTML='<span class="number mono">'+String(index+1).padStart(2,'0')+'</span><span class="project-title">'+p.title+'</span><span class="project-tags mono">'+p.tags.join(' / ')+'</span><span class="year mono">'+p.year+'</span>'
     const image=makeImage(p.thumbnail,'',240)
     link.append(image)

@@ -66,32 +66,6 @@ async function startPortfolio() {
   recoverImage(portrait)
   setImage(portrait, 'about-portrait', 640)
 
-  const phone = matchMedia('(max-width: 767px)')
-  const content = element('home')
-  const footer = document.querySelector('footer')!
-  const creditBar = element('credit-bar')
-  let footerLift = 0
-  function positionFixedLabels(){
-    const visibleHeight = Math.max(0, root.clientHeight - creditBar.getBoundingClientRect().top)
-    const lift = visibleHeight > 0 ? -(visibleHeight + 16) : 0
-    const clearance = phone.matches
-      ? footer.getBoundingClientRect().top + lift - footerLift - content.getBoundingClientRect().top
-      : null
-    if (lift !== footerLift) {
-      footer.style.setProperty('--footer-lift', lift + 'px')
-      footerLift = lift
-    }
-    root.toggleAttribute('data-credit-visible',visibleHeight > 0)
-    if (clearance !== null) content.style.setProperty('--phone-content-end', Math.max(0, clearance) + 'px')
-  }
-  // Keep the native scroll area while reserving the fixed labels' touch area.
-  window.addEventListener('scroll', positionFixedLabels, { passive: true })
-  window.addEventListener('resize', positionFixedLabels)
-  const footerLayout = new ResizeObserver(positionFixedLabels)
-  footerLayout.observe(content)
-  footerLayout.observe(creditBar)
-  positionFixedLabels()
-
   const readMore=element<HTMLButtonElement>('read-more')
   const bio=element('about-bio')
   const extraSentences=bio.querySelectorAll<HTMLElement>('.about-extra')

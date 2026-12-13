@@ -48,7 +48,7 @@ OBSERVE = """() => {
   }).observe(document,{subtree:true,attributes:true,attributeOldValue:true,attributeFilter:['data-entrance']});
 }"""
 ISOLATE = """
-body::before,header,footer,#dots,.page-scroll-ui,#credit-bar,
+body::before,header,footer,#dots,.page-scroll-ui,
 [data-section] > :not(.section-art,.feature-motifs) { visibility:hidden!important }
 [data-section]:focus-visible { outline-color: transparent!important }
 """

@@ -100,7 +100,7 @@ h1{font-size:clamp(3.25rem,11vw,11rem);font-weight:780;line-height:.92;letter-sp
 .email{position:relative;display:flex;align-items:center}
 [data-copy-email] svg{width:17px;height:17px}
 [data-copy-status]{position:absolute;right:0;top:100%;color:var(--hover)}
-footer{bottom:max(12px,2.6vh);left:var(--edge);right:var(--edge);gap:8px;translate:0 var(--footer-lift,0px)}
+footer{bottom:calc(max(12px,2.6vh) + env(safe-area-inset-bottom,0px));left:var(--edge);right:var(--edge);gap:8px}
 footer{mix-blend-mode:var(--footer-blend,difference);color:var(--footer-ink,#fff)}
 footer :is(#motion,.location,time){background:transparent;color:inherit}
 #motion{min-height:44px}
@@ -118,12 +118,11 @@ nav{gap:clamp(6px,2.5vw,14px)}
 }
 @media(max-width:767px){
 :root{scroll-padding-bottom:64px}
-main{position:relative;z-index:2;clip-path:inset(0 0 max(0px,calc(100% - var(--phone-content-end,100%))) 0)}
-footer{bottom:10px;align-items:baseline;mix-blend-mode:var(--phone-footer-blend,difference);color:var(--phone-footer-ink,#fff)}
+footer{bottom:calc(10px + env(safe-area-inset-bottom,0px));align-items:baseline;mix-blend-mode:var(--phone-footer-blend,difference);color:var(--phone-footer-ink,#fff)}
 footer :is(#motion,.location){font-size:10px;letter-spacing:.08em}
 .location{gap:6px;white-space:nowrap}
 }
-@media(max-height:650px){:root{--chrome-top:0px;--footer-clearance:46px}footer{bottom:0}}
+@media(max-height:650px){:root{--chrome-top:0px;--footer-clearance:46px}footer{bottom:env(safe-area-inset-bottom,0px)}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 
 
