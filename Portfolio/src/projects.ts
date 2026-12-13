@@ -76,3 +76,10 @@ export const projects:Project[]=[
 
 ]
 
+
+export const featuredProjects = projects.filter(project => project.feature)
+  .sort((a, b) => a.feature!.order - b.feature!.order)
+export const projectTags = ['All', ...new Set(projects.flatMap(project => project.tags))]
+export const featuredTitle = (project: Project) => project.title.replaceAll('-', '\u2011')
+export const featuredDescription = (project: Project) => project.sentence + ' ' + project.credit
+export const projectAction = (project: Project) => project.playable ? 'Play the grid' : 'Explore project'

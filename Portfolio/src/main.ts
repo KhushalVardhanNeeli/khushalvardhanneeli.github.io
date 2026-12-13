@@ -109,7 +109,11 @@ async function startPortfolio() {
 
   function applyTheme(){
     root.dataset.theme=theme || (dark.matches?'dark':'light')
-    themeButton.setAttribute('aria-pressed',String(root.dataset.theme==='dark'))
+    const isDark=root.dataset.theme==='dark'
+    themeButton.setAttribute('aria-pressed',String(isDark))
+    for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+      meta.content=isDark?'#0A0A0A':'#F6F4EC'
+    }
     sections.refreshTheme()
   }
   function applyMotion(){

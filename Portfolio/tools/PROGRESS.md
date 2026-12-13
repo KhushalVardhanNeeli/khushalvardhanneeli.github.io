@@ -5,7 +5,7 @@
 - [x] Step 2 - Verify new-tab behavior and accessible names for every external link.
 - [x] Step 3 - Verify the IGCAR date and unchanged résumé.
 - [x] Step 4 - Implement and verify route navigation in both themes and with all input modes.
-- [ ] Step 5 - Verify static Featured and Work content, overlay, metadata, heading and Actions.
+- [x] Step 5 - Verify static Featured and Work content, overlay, metadata, heading and Actions.
 - [ ] Step 6 - Pass the full local gate, publish by fast-forward, and verify Pages.
 
 # Pattern and motion restoration

@@ -40,6 +40,7 @@
 </script>
 <meta name="theme-color" content="#F6F4EC" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0A0A0A" media="(prefers-color-scheme: dark)">
+<script>(()=>{const dark=document.documentElement.dataset.theme==='dark';for(const meta of document.querySelectorAll('meta[name="theme-color"]'))meta.content=dark?'#0A0A0A':'#F6F4EC'})()</script>
 <link rel="canonical" href="PORTFOLIO_CANONICAL">
 <meta property="og:url" content="PORTFOLIO_CANONICAL">
 <meta property="og:type" content="website">
@@ -69,9 +70,13 @@
 <body>
 <noscript>
   <style>
-    body>:not(noscript){display:none} body::before{display:none}
-    body{padding:64px 5%;color:#0a0a0a;background:#f6f4ec;font:18px/1.55 system-ui,sans-serif}
-    a{text-decoration:underline}
+    noscript{display:block;padding:64px var(--edge);color:#0a0a0a;background:#f6f4ec}
+    noscript h1{font-size:clamp(2rem,6vw,5rem)}
+    noscript a{text-decoration:underline}
+    body::before,body>header,body>footer,#site-backdrop,#dots,.hero-shell,#about,#experience,#contact{display:none}
+    .featured{--text:var(--featured-text);--muted:var(--featured-muted);--hover:var(--featured-hover);--period:var(--featured-period);background:var(--featured-canvas)}
+    #projects{--text:var(--projects-text);--muted:var(--projects-muted);--hover:var(--projects-hover);--period:var(--accent);--rule:var(--projects-rule);background:var(--projects-canvas)}
+    .feature-picker [role=group],#filters,#views{display:none}
   </style>
   <h1>Khushal Vardhan Neeli.</h1>
   <p>Mechanical engineering and mathematics student at BITS Pilani, Hyderabad.</p>
@@ -178,16 +183,16 @@
 </section>
 <section class="featured" id="featured" aria-labelledby="featured-title" tabindex="-1" data-section="featured">
 <div class="feature-motifs" aria-hidden="true"></div>
-<div class="feature-copy"><div class="feature-picker"><div class="section-heading"><div class="section-number mono" aria-hidden="true"><span>04</span></div><p class="mono section-label">Featured project</p></div><div role="group" aria-label="Choose featured project"><button id="feature-prev" aria-label="Previous featured project">‹</button><span class="mono" id="feature-count"></span><button id="feature-next" aria-label="Next featured project">›</button></div></div><h2 id="featured-title"></h2><p id="featured-description" data-reveal-body></p><button class="feature-action" id="open-feature"></button></div>
-<figure class="feature-frames"><div class="frame frame-back"></div><div class="frame frame-front"></div><figcaption class="mono">Initial terrain / recorded route</figcaption></figure>
+<div class="feature-copy"><div class="feature-picker"><div class="section-heading"><div class="section-number mono" aria-hidden="true"><span>04</span></div><p class="mono section-label">Featured project</p></div><div role="group" aria-label="Choose featured project"><button id="feature-prev" aria-label="Previous featured project">‹</button><span class="mono" id="feature-count"><!-- portfolio:featured-count --></span><button id="feature-next" aria-label="Next featured project">›</button></div></div><h2 id="featured-title"><!-- portfolio:featured-title --></h2><p id="featured-description" data-reveal-body><!-- portfolio:featured-description --></p><button class="feature-action" id="open-feature"><!-- portfolio:featured-action --></button></div>
+<figure class="feature-frames"><div class="frame frame-back"><!-- portfolio:featured-back --></div><div class="frame frame-front"><!-- portfolio:featured-front --></div><figcaption class="mono"><!-- portfolio:featured-caption --></figcaption></figure>
 </section>
 <section id="projects" aria-labelledby="projects-title" tabindex="-1" data-section="projects" data-dots><span id="work" aria-hidden="true"></span>
 <div class="section-number mono" aria-hidden="true"><span>05</span></div>
 <h2 id="projects-title">Selected work<span class="period">.</span></h2>
 <p class="projects-intro" data-reveal-body>Course projects and internship work. One of them you can play.</p>
-<div class="index-layout"><aside aria-label="Filter projects"><p class="mono section-label">Filter by tag</p><div id="filters"></div></aside>
-<div class="index-body"><div class="index-tools"><span id="project-count" class="mono" role="status"></span><div id="views" role="group" aria-label="Project view"><button aria-pressed="true">List</button><span aria-hidden="true"> / </span><button aria-pressed="false">Grid</button></div></div>
-<div id="catalog" data-view="list"></div></div></div></section>
+<div class="index-layout"><aside aria-label="Filter projects"><p class="mono section-label">Filter by tag</p><div id="filters"><!-- portfolio:work-filters --></div></aside>
+<div class="index-body"><div class="index-tools"><span id="project-count" class="mono" role="status"><!-- portfolio:work-count --></span><div id="views" role="group" aria-label="Project view"><button aria-pressed="true">List</button><span aria-hidden="true"> / </span><button aria-pressed="false">Grid</button></div></div>
+<div id="catalog" data-view="list"><!-- portfolio:work-rows --></div></div></div></section>
 <section class="contact-section" id="contact" aria-labelledby="contact-title" tabindex="-1" data-section="contact">
   <div class="section-art" aria-hidden="true"><canvas class="section-motion" id="contact-motion"></canvas></div>
   <div class="contact-layout">

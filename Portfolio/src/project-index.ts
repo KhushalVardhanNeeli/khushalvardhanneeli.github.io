@@ -1,8 +1,8 @@
 import { animate } from 'motion'
-import { projects, type Project } from './projects'
+import { featuredDescription, featuredProjects, featuredTitle, projectAction, projects, type Project } from './projects'
 import type { FeaturedMotif } from './motifs'
 import {loadGame} from './load-game'
-import {forgetImage,makeImage,setImage,warmImage} from './images'
+import {forgetImage,makeImage,recoverImage,setImage,warmImage} from './images'
 
 const byId=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
 
@@ -17,7 +17,7 @@ function repositoryLink(project: Project, label: string) {
 export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMotif)=>void,setGameOpen:(open:boolean)=>void){
   const catalog=byId('catalog'),filters=byId('filters'),detail=byId<HTMLDialogElement>('project-detail')
   let selected='All',view='list'
-  const featured=projects.filter(project=>project.feature).sort((a,b)=>a.feature!.order-b.feature!.order)
+  const featured=featuredProjects
   let featuredIndex=0
   let frameUpdate=0
   let cleanup:(()=>void)|undefined
@@ -90,9 +90,9 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
     const period=document.createElement('span')
     period.className='period'
     period.textContent='.'
-    byId('featured-title').replaceChildren(project.title.replaceAll('-','\u2011'),period)
-    byId('featured-description').textContent=project.sentence+' '+project.credit
-    byId('open-feature').textContent=project.playable?'Play the grid':'Explore project'
+    byId('featured-title').replaceChildren(featuredTitle(project),period)
+    byId('featured-description').textContent=featuredDescription(project)
+    byId('open-feature').textContent=projectAction(project)
     byId('open-feature').onclick=()=>open(project,byId('open-feature'))
     cancelAnimationFrame(frameUpdate)
     const updateImages=()=>{
@@ -110,7 +110,15 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
     byId('feature-count').textContent=(featuredIndex+1)+' / '+featured.length
     selectMotif(media.motif)
   }
-  showFeature(0)
+  // Keep the initial static nodes intact. Swaps use the same project data.
+  const first=featured[0]
+  byId('open-feature').onclick=()=>open(first,byId('open-feature'))
+  for(const [frame,name,limit] of [[frontFrame,first.feature!.front,960],[backFrame,first.feature!.back,768]] as const){
+    const image=frame.querySelector('img')!
+    recoverImage(image)
+    setImage(image,name,limit)
+  }
+  selectMotif(first.feature!.motif)
   const nearFeatured = new IntersectionObserver(([entry])=>{
     if(!entry.isIntersecting) return
     nearFeatured.disconnect()
@@ -130,11 +138,11 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
   const stopPreview=()=>{clearInterval(previewTimer);for(const [p,link] of entries){
     setImage(link.querySelector('img')!,p.thumbnail,view==='grid'?960:240)
   }}
-  projects.forEach((p,index)=>{
-    const link=repositoryLink(p, p.title);link.className='project';link.dataset.id=p.id
-    link.innerHTML='<span class="number mono">'+String(index+1).padStart(2,'0')+'</span><span class="project-title">'+p.title+'</span><span class="project-tags mono">'+p.tags.join(' / ')+'</span><span class="year mono">'+p.year+'</span>'
-    const image=makeImage(p.thumbnail,'',240)
-    link.append(image)
+  projects.forEach(p=>{
+    const link=catalog.querySelector<HTMLAnchorElement>('[data-id="'+p.id+'"]')!
+    const image=link.querySelector('img')!
+    recoverImage(image)
+    setImage(image,p.thumbnail,240)
     function preview(){
       stopPreview()
       if(p.alternate&&enabled()&&view==='list'){
@@ -147,7 +155,7 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
       }
     }
     link.onpointerenter=preview;link.onfocus=preview;link.onpointerleave=stopPreview;link.onblur=()=>{delete link.dataset.chipFocus;stopPreview()}
-    entries.set(p,link);catalog.append(link)
+    entries.set(p,link)
   })
   const animations=new Set<ReturnType<typeof animate>>()
   function cancelTransitions(){
@@ -193,9 +201,9 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
     })
     byId('views').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.textContent!.toLowerCase()===view)))
   }
-  for(const tag of ['All',...new Set(projects.flatMap(p=>p.tags))]){
-    const b=document.createElement('button');b.textContent=tag;b.onclick=()=>{if(tag!==selected)change(tag,view)}
-    filters.append(b)
+  for(const button of filters.querySelectorAll('button')){
+    const tag=button.textContent!
+    button.onclick=()=>{if(tag!==selected)change(tag,view)}
   }
   if(enabled()){
     filters.classList.add('filter-intro')
@@ -229,6 +237,5 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
       highlightTimer=window.setTimeout(()=>row.classList.remove('project-highlight'),1600)
     })
   }
-  change('All','list')
   return ()=>{if(!enabled()){stopPreview();cancelTransitions()}}
 }

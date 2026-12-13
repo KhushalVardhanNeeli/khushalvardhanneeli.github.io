@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { build, defineConfig } from 'vite'
+import { renderProjectMarkup } from './src/project-markup'
 
 async function bundleScript(entry: string, name: string) {
   const result = await build({
@@ -32,7 +33,7 @@ export default defineConfig(({command}) => {
         async handler(html) {
           const siteUrl = new URL('./', process.env.PORTFOLIO_SITE_URL ?? 'https://khushalvardhanneeli.github.io/')
           const socialImage = new URL('media/social-preview-1200.webp', siteUrl)
-          html = html.replaceAll('PORTFOLIO_SOCIAL_IMAGE', socialImage.href)
+          html = renderProjectMarkup(html).replaceAll('PORTFOLIO_SOCIAL_IMAGE', socialImage.href)
             .replaceAll('PORTFOLIO_CANONICAL', siteUrl.href)
           if (command !== 'build') return html
 

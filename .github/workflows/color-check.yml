@@ -15,10 +15,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
@@ -27,7 +27,7 @@ jobs:
           path: downloaded
       - name: Extract deployed build
         run: mkdir -p Portfolio/dist && tar -xf downloaded/artifact.tar -C Portfolio/dist
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24.22.3'
       - name: Enable the pinned package manager
@@ -36,11 +36,18 @@ jobs:
           npm install --global corepack@0.37.0
           corepack enable pnpm
           corepack install
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
       - name: Install browser test dependencies
         run: python -m pip install -r Portfolio/tools/color-requirements.txt
+      - name: Verify external links
+        id: links
+        continue-on-error: true
+        working-directory: Portfolio
+        run: pnpm --config.verify-deps-before-run=ignore run verify:links
+      - if: steps.links.outcome == 'failure'
+        run: echo "::warning::Portfolio link regression detected."
       - name: Verify deployed artifact
         id: check
         continue-on-error: true
@@ -48,7 +55,7 @@ jobs:
         run: pnpm --config.verify-deps-before-run=ignore run verify:colors --no-build
       - if: steps.check.outcome == 'failure'
         run: echo "::warning::Portfolio color regression detected. See the screenshot artifact."
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: portfolio-color-check
@@ -61,7 +68,7 @@ jobs:
         run: pnpm --config.verify-deps-before-run=ignore run verify:motion --no-build
       - if: steps.motion.outcome == 'failure'
         run: echo "::warning::Portfolio motion regression detected. See the screenshot artifact."
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: portfolio-motion-check
