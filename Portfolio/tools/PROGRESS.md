@@ -6,7 +6,11 @@
 - [x] Step 3 - Verify the IGCAR date and unchanged résumé.
 - [x] Step 4 - Implement and verify route navigation in both themes and with all input modes.
 - [x] Step 5 - Verify static Featured and Work content, overlay, metadata, heading and Actions.
-- [ ] Step 6 - Pass the full local gate, publish by fast-forward, and verify Pages.
+- [x] Step 6 - Run the local release gate, publish by fast-forward, and verify Pages and the live site.
+
+[Pages run #18](https://github.com/KhushalVardhanNeeli/khushalvardhanneeli.github.io/actions/runs/49117278234) published c570a50. The local browser gate and live color, motion and link checks passed. Mobile Lighthouse scored 100 in both themes. The updated arrival check also passed against the deployed site at both sizes in both themes.
+
+The cold-start 50 ms target at 4× CPU remains open. Navigation and gameplay stayed within the 50 ms target. The required light hover orange measures 4.11:1 over the cream Hero and 4.52:1 over the white header.
 
 # Pattern and motion restoration
 
