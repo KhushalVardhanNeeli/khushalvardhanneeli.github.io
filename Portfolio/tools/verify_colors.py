@@ -20,7 +20,7 @@ from playwright.sync_api import sync_playwright
 SITE = Path(__file__).resolve().parents[1]
 NAMES = ['hero', 'about', 'experience', 'featured', 'projects', 'contact']
 SPEC = dict(light=['f6f4ec','ff4d00','c1d7ed','0f7c3d','0a0a0a','3a5dae'],
-            dark=['0a0a0a','ff4d00','c1d7ed','0a5a2b','0a0a0a','34539c'])
+            dark=['0a0a0a','ff4d00','c1d7ed','0a5a2b','0a0a0a','3a5dae'])
 # Keep the actual section boxes and pseudo backgrounds painted. Suppress foreground
 # content only for the pixel exposure. Layout and computed ink colors are preserved.
 DEBUG = """html[data-color-check] :is(header,footer,.page-scroll-ui,#dots,

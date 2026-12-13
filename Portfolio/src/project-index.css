@@ -58,6 +58,7 @@ h2{margin:0;font-size:clamp(2.25rem,6vw,5rem);font-weight:780;line-height:.92;le
 .project[hidden]{display:none}
 .year{text-align:right}
 .project img{display:none;pointer-events:none}
+.link-tab-note{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
 #views{user-select:none}
 #catalog:not(:has(.project-highlight)) .project:hover,.project:focus-visible:not([data-chip-focus]){box-shadow:inset 4px 0 var(--accent);color:var(--text)}
 #catalog:not(:has(.project-highlight)) .project:is(:hover,:focus-visible:not([data-chip-focus])) :is(.number,.year,.project-tags){color:inherit}

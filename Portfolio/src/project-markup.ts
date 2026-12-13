@@ -24,12 +24,12 @@ export function renderProjectMarkup(html: string) {
   const [backAlt, frontAlt] = media.legend.split(' / ')
   const rows = projects.map((entry, index) =>
     '<a class="project" data-id="' + escape(entry.id) + '" href="' + escape(entry.repo) +
-    '" target="_blank" rel="noopener noreferrer" aria-label="' + escape(entry.title) + ' (opens in a new tab)">' +
+    '" target="_blank" rel="noopener noreferrer">' +
     '<span class="number mono">' + String(index + 1).padStart(2, '0') + '</span>' +
     '<span class="project-title">' + escape(entry.title) + '</span>' +
     '<span class="project-tags mono">' + escape(entry.tags.join(' / ')) + '</span>' +
     '<span class="year mono">' + entry.year + '</span>' +
-    image(entry.thumbnail, '', '125px', 240) + '</a>'
+    image(entry.thumbnail, '', '125px', 240) + '<span class="link-tab-note"> (opens in a new tab)</span></a>'
   )
   const tags = projectTags.map((tag, index) =>
     '<button type="button" aria-pressed="' + (index === 0) + '">' + escape(tag) + '</button>'
