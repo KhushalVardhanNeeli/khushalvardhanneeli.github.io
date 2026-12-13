@@ -51,6 +51,7 @@
   align-self:end;
   align-items:baseline;
   color:var(--contact-text);
+  opacity:var(--ink-text,0);
   mix-blend-mode:normal;
   gap:8px;
 }

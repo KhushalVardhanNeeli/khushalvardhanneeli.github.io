@@ -303,6 +303,8 @@ def phone_art(browser, url, width, height, theme, dest, reduced=False):
         assert not page.locator('#page-scrollbar').is_visible(), 'Phone uses the desktop scrollbar'
         assert page.locator('#contact footer').count()==1, 'Phone controls are outside Contact'
         assert page.locator('#contact footer').evaluate("footer=>getComputedStyle(footer).position")!='fixed'
+        if theme=='light':
+            assert page.locator('#contact footer').evaluate("footer=>getComputedStyle(footer).opacity")=='0', 'Contact controls appear over the cream backdrop'
         assert page.locator('#clock .roll-letter').count()==0, 'Phone clock rolls its digits'
         assert page.locator('nav').evaluate("e=>parseFloat(getComputedStyle(e).columnGap)")>=16
         assert page.locator('main').evaluate("e=>e.scrollWidth<=document.documentElement.clientWidth"), 'Phone page scrolls horizontally'
