@@ -109,6 +109,7 @@ def navigation(browser, url, width, height, theme, dest):
         ctx = browser.new_context(viewport={'width':width,'height':height}, color_scheme=theme, has_touch=mode=='touch')
         page = ctx.new_page()
         ready(page, url)
+        address = page.url
         link = page.locator('nav [href="#contact"]')
         page.wait_for_timeout(680)
         page.evaluate(MONITOR)
@@ -128,7 +129,7 @@ def navigation(browser, url, width, height, theme, dest):
             colors = link.evaluate("""e => [getComputedStyle(e).color,
               getComputedStyle(e.querySelector('i')).borderTopColor,
               getComputedStyle(e.querySelector('.nav-brackets')).borderTopWidth]""")
-            assert colors[0] == colors[1] == ('rgb(215, 65, 0)' if theme=='light' else 'rgb(255, 77, 0)'), colors
+            assert colors[0] == colors[1] == ('rgb(203, 62, 0)' if theme=='light' else 'rgb(255, 77, 0)'), colors
             if mode=='keyboard':
                 assert colors[2]=='1px', colors
                 page.keyboard.press('Enter')
@@ -145,12 +146,16 @@ def navigation(browser, url, width, height, theme, dest):
             }""")
             screenshot(page,dest/'nav-travel.png')
         evidence[mode] = verify_route(page)
+        assert page.url == address
+        assert page.evaluate('document.activeElement.id') == 'contact'
+        assert page.locator('header a').evaluate_all("links => links.every(link => getComputedStyle(link, '::before').content === 'none')")
         if mode=='mouse':
             screenshot(page,dest/'nav-arrival.png')
         ctx.close()
 
     page = browser.new_page(viewport={'width':width,'height':height}, color_scheme=theme)
     ready(page,url)
+    address = page.url
     page.evaluate(MONITOR)
     page.locator('nav [href="#contact"]').click()
     page.wait_for_function("""() => {
@@ -169,6 +174,8 @@ def navigation(browser, url, width, height, theme, dest):
         marker.click()
         page.wait_for_function("navArrivals.at(-1)?.id === 'hero'")
         assert page.evaluate('scrollY') == 0
+        assert page.evaluate('document.activeElement.id') == 'home'
+        assert page.url == address
     # Opening the game during a running route must stop the agent and scroll.
     page.goto(url+'#featured')
     page.wait_for_function("document.documentElement.dataset.motion === 'on'")

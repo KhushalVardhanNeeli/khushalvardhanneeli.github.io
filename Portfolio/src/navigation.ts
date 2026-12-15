@@ -17,6 +17,7 @@ export function setupNavigation(
   const root = document.documentElement
   const sections = [...document.querySelectorAll<HTMLElement>('[data-section]')]
   const links = [...document.querySelectorAll<HTMLAnchorElement>('header a[href^="#"]')]
+  const home = document.getElementById('home')!
   const agent = document.querySelector<HTMLElement>('.route-agent')!
   const trail = document.querySelector<HTMLElement>('.route-trail')!
   const flip = allowFlip && new URLSearchParams(location.search).get('nav') === 'flip'
@@ -108,7 +109,8 @@ export function setupNavigation(
           effects = []
         }
       }
-      if (source instanceof HTMLAnchorElement) target.focus({ preventScroll: true })
+      const focusTarget = destination === 0 ? home : target
+      focusTarget.focus({ preventScroll: true })
     }
 
     if (motion) {
@@ -151,10 +153,10 @@ export function setupNavigation(
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
       event.preventDefault()
       if (root.hasAttribute('data-game-open')) return
-      if (location.hash !== link.hash) history.pushState(null, '', link.hash)
       jump(document.querySelector<HTMLElement>(link.hash)!, link)
     })
   }
+  document.querySelector('.skip-link')?.addEventListener('click', () => { if (active) cancel() })
   for (const type of ['wheel', 'touchmove', 'popstate']) {
     window.addEventListener(type, () => { if (active) cancel() }, { passive: true })
   }

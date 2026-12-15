@@ -1,3 +1,13 @@
+## Navigation marker, clean address, and desktop cursor
+
+- [x] Step 1. Remove the markers beside the nav links and wordmark on desktop and phone. Verify that aria-current still follows the section.
+- [x] Step 2. Verify that navigation, the wordmark, scrollbar markers, project chips, and the skip link preserve the address. Verify focus, the legacy #projects link, and browser Back.
+- [x] Step 3. Verify the desktop cursor across all six sections in both themes, including links, buttons, text, scrollbar drag, and the game. Verify that touch retains its normal behavior.
+- [x] Step 4. Confirm that the design changes are confined to the requested marker and cursor plus the approved Hero contrast adjustment. Verify that test changes cover these behaviors.
+- [ ] Step 5. Pass local color, motion, link, and phone checks, publish by fast-forward, and repeat the checks on the live site.
+
+On the cream Hero, light-theme navigation hover and focus use #CB3E00 (4.51:1). On the solid white header they use #D74100 (4.52:1). The browser gate passed seven viewport sizes in both themes.
+
 # Phone profile
 
 - [x] Measure the published baseline with three Lighthouse runs per form factor and collect 390 × 844 cold-network scroll and idle traces.

@@ -223,7 +223,6 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
       highlighted=row
       row.classList.add('project-highlight')
       row.dataset.chipFocus=''
-      if(location.hash!=='#projects') history.pushState(null,'','#projects')
       row.focus({preventScroll:true})
       row.scrollIntoView({block:'center',behavior:'instant'})
       highlightTimer=window.setTimeout(()=>row.classList.remove('project-highlight'),1600)

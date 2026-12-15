@@ -1,21 +1,8 @@
 /* Navigation brackets are drawn around the label, outside its click area. */
+:root:not([data-theme=dark],[data-header-scrolled]) header{--header-hover:#cb3e00}
 header a{position:relative;user-select:none}
 header .mark > span:first-child{color:var(--period)}
 [data-header-scrolled] header .mark > span:first-child{color:var(--header-hover)}
-header a:not(.mark)::before,
-header .mark[aria-current]::before{
-  content:"";
-  position:absolute;
-  inset-inline-start:-10px;
-  top:50%;
-  width:6px;
-  height:6px;
-  transform:translateY(-50%);
-  background:var(--accent);
-  opacity:0;
-}
-header a[aria-current]::before{opacity:1}
-header .mark[aria-current]::before{inset-inline-start:-9px}
 header a:focus-visible{outline:none}
 .nav-brackets{
   position:absolute;
@@ -77,7 +64,6 @@ header .mark:is(:hover,:focus-visible,[data-route-lock]) > span:first-child{colo
 .route-trail{background:var(--accent);transform-origin:top;z-index:1}
 .route-agent[hidden],.route-trail[hidden]{display:none}
 @media(max-width:767px){
-  header a:not(.mark)::before{inset-inline-start:-7px;width:6px}
   .route-agent,.route-trail{right:0}
   .route-agent::before{left:-8px}
 }

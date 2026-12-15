@@ -231,6 +231,33 @@
   <div class="route-trail" aria-hidden="true" hidden></div>
   <div class="route-agent" aria-hidden="true" hidden></div>
 </div>
+<script>
+(() => {
+  function goToFragment(hash) {
+    let id
+    try { id = decodeURIComponent(hash.slice(1)) } catch { return false }
+    const target = document.getElementById(id === 'work' ? 'projects' : id)
+    if (!target) return false
+    target.scrollIntoView({behavior: 'instant'})
+    target.focus({preventScroll: true})
+    return true
+  }
+  function restoreFragment() {
+    if (!location.hash || !goToFragment(location.hash)) return
+    const address = new URL(location.href)
+    address.hash = ''
+    history.replaceState(history.state, '', address)
+  }
+  addEventListener('pageshow', restoreFragment, {once: true})
+  addEventListener('hashchange', restoreFragment)
+  // Covers the skip link and anchors activated before the corresponding controls load.
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+    const link = event.target instanceof Element && event.target.closest('a[href^="#"]')
+    if (link && goToFragment(link.hash)) event.preventDefault()
+  })
+})()
+</script>
 <script type="module" src="/src/start.ts"></script>
 </body></html>
 

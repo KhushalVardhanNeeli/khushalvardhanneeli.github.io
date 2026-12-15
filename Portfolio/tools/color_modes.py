@@ -69,15 +69,18 @@ def check_modes(browser,url,out,theme,w,h,debug,capture,spec,names):
             if mode=='resize': page.set_viewport_size(dict(width=w,height=h))
             if mode=='theme': page.evaluate("localStorage.removeItem('kvn-theme')")
         start()
+        address = page.url
         page.locator('nav [href="#contact"]').click()
         samples('nav')
         check('nav-end','contact')
         assert page.evaluate('paletteFrames')==['hero','contact'],page.evaluate('paletteFrames')
+        assert page.url == address
         page.go_back(wait_until='commit')
-        settle()
-        check('history-back','hero')
+        assert page.url == 'about:blank'
         page.go_forward(wait_until='commit')
+        ready()
         settle()
+        assert page.url == address
         check('history-forward','contact')
         start()
         if w>=768:
