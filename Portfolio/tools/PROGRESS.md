@@ -4,9 +4,11 @@
 - [x] Step 2. Verify that navigation, the wordmark, scrollbar markers, project chips, and the skip link preserve the address. Verify focus, the legacy #projects link, and browser Back.
 - [x] Step 3. Verify the desktop cursor across all six sections in both themes, including links, buttons, text, scrollbar drag, and the game. Verify that touch retains its normal behavior.
 - [x] Step 4. Confirm that the design changes are confined to the requested marker and cursor plus the approved Hero contrast adjustment. Verify that test changes cover these behaviors.
-- [ ] Step 5. Pass local color, motion, link, and phone checks, publish by fast-forward, and repeat the checks on the live site.
+- [x] Step 5. Pass local color, motion, link, and phone checks, publish by fast-forward, and repeat the checks on the live site.
 
 On the cream Hero, light-theme navigation hover and focus use #CB3E00 (4.51:1). On the solid white header they use #D74100 (4.52:1). The browser gate passed seven viewport sizes in both themes.
+
+[Pages run #22](https://github.com/KhushalVardhanNeeli/khushalvardhanneeli.github.io/actions/runs/49595377849) published the changes. Color, motion, links, and the phone targets passed on the live URL. The local [final check](../screenshots/final-check/FINAL-CHECK.md) includes the measurements and screenshots.
 
 # Phone profile
 
