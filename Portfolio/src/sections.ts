@@ -92,10 +92,7 @@ export function setupSections(
   const header = document.querySelector('header')!
   const footer = document.querySelector('footer')!
   const scrollbar = document.querySelector<HTMLElement>('.page-scroll-ui')!
-  const grainSheet = new CSSStyleSheet()
-  grainSheet.replaceSync('body::before {}')
-  document.adoptedStyleSheets = [...document.adoptedStyleSheets, grainSheet]
-  const grainStyle = (grainSheet.cssRules[0] as CSSStyleRule).style
+  const grainStyle = document.getElementById('site-grain')!.style
   const states: Entrance[] = Array.from(document.querySelectorAll<HTMLElement>('[data-section]'), section => {
     const family=section.dataset.section==='hero'?'neutral':section.dataset.section
     for(const token of colorNames){
@@ -112,6 +109,15 @@ export function setupSections(
   const aboutPortrait = setupAboutPortrait(enabled)
   const refreshExperienceMotion = setupExperienceRows(enabled)
   let ready = false
+  let sectionGeometry: { top: number; height: number }[] = []
+  function measureSections() {
+    const y = scrollY
+    sectionGeometry = states.map(({ section }) => {
+      const { top, height } = section.getBoundingClientRect()
+      return { top: top + y, height }
+    })
+  }
+  measureSections()
   let lastPaletteScroll = scrollY
   const guardPalettes=new Map<string,Palette>()
   let active: Entrance | undefined
@@ -219,8 +225,8 @@ export function setupSections(
     const upward=y<lastPaletteScroll
     lastPaletteScroll=y
     if (!force && destination && root.hasAttribute('data-navigating')) return
-    const line=innerHeight*(upward?1-paletteLine:paletteLine)
-    const index=states.findIndex(({section})=>section.getBoundingClientRect().top>line)
+    const line=y+innerHeight*(upward?1-paletteLine:paletteLine)
+    const index=sectionGeometry.findIndex(({top})=>top>line)
     const candidate=states[index<0?states.length-1:Math.max(0,index-1)]
     if (destination) {
       if (candidate === destination) releaseDestination()
@@ -262,9 +268,10 @@ export function setupSections(
 
   function reveal(state: Entrance) {
     if (!ready || root.hasAttribute('data-navigating') || state.section.dataset.entrance !== 'waiting') return
-    const bounds = state.section.getBoundingClientRect()
-    const visible = Math.min(bounds.bottom, innerHeight) - Math.max(bounds.top, 0)
-    if (visible < Math.min(bounds.height, innerHeight) * .35 - 1) return
+    const measured = sectionGeometry[states.indexOf(state)]
+    const top = measured.top - scrollY
+    const visible = Math.min(top + measured.height, innerHeight) - Math.max(top, 0)
+    if (visible < Math.min(measured.height, innerHeight) * .35 - 1) return
     revealMotifs[state.name]?.()
     if (state.name === 'about') aboutPortrait.enter()
     if (!enabled()) {
@@ -339,7 +346,7 @@ export function setupSections(
     parallaxFrame.style.transform = enabled() ? 'translateY(' + ((.5 - progress) * 24) + 'px)' : ''
   }
   let previousScroll = Math.max(0, scrollY)
-  let heroEnd = states[0].section.offsetHeight
+  let heroEnd = sectionGeometry[0].height
   let downwardTravel = 0
   function updateHeader() {
     const current = Math.max(0, scrollY)
@@ -355,6 +362,13 @@ export function setupSections(
       if (downwardTravel >= 8) root.setAttribute('data-header-hidden', '')
     }
   }
+  const fineHover = matchMedia('(hover: hover) and (pointer: fine)')
+  window.addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse' || event.clientY > 24 || !fineHover.matches || !root.hasAttribute('data-header-hidden')) return
+    downwardTravel = 0
+    root.removeAttribute('data-header-hidden')
+  }, { passive: true })
+
   // Main resizes when a Featured title changes or the About text expands.
   // Read the current geometry for entrances without refreshing every trigger
   // during these interactions. Only the continuous parallax needs a new range.
@@ -370,14 +384,15 @@ export function setupSections(
     layoutChanged = true
     layoutFrame = requestAnimationFrame(() => {
       layoutFrame = 0
-      heroEnd = states[0].section.offsetHeight
+      measureSections()
+      heroEnd = sectionGeometry[0].height
       parallax.refresh()
       syncPalette()
       updateHeader()
       states.forEach(reveal)
     })
   })
-  refreshSections.observe(document.querySelector('main')!)
+  states.forEach(({section}) => refreshSections.observe(section))
   return {
     navigate(target: HTMLElement | number) {
       destination = typeof target === 'number'
@@ -393,6 +408,7 @@ export function setupSections(
     },
     ready() {
       ready = true
+      measureSections()
       ScrollTrigger.refresh()
       states.forEach(reveal)
       // Compute line masks in idle time before scroll-triggered entrances.

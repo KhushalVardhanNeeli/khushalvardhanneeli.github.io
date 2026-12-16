@@ -1,21 +1,10 @@
 import { setupReadMore, setupEmailCopy, setupTheme } from './content-controls'
 import { setupProjects } from './project-index'
-import { setupProjectPreviews } from './project-previews'
 import { recoverImage, setImage } from './images'
 import Lenis from 'lenis'
-import { gsap } from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { animate, cubicBezier, hover } from 'motion'
-import { setupTextEffects, setRollText } from './text-effects'
-import { setupDots } from './dots'
-import { setupSections } from './sections'
-import { setupMotifs } from './motifs'
 import { setupPageScrollbar } from './page-scrollbar'
 import { setupNavigation } from './navigation'
-import { setupSectionBackgrounds } from './section-backgrounds'
-
-const routeEase = cubicBezier(.42, 0, .58, 1)
-const nextFrame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+import { afterPaint, layoutReady } from './startup'
 
 async function startPortfolio() {
   const root=document.documentElement
@@ -26,11 +15,21 @@ async function startPortfolio() {
   let animations=read('motion')!=='off'
   let gameOpen=false
   const enabled=()=>animations && !reduce.matches && !gameOpen
+  await layoutReady()
+  const { gsap } = await import('gsap')
+  await afterPaint()
+  const { ScrollTrigger } = await import('gsap/ScrollTrigger')
+  const { setupDots } = await import('./dots')
+  const { setupSectionBackgrounds } = await import('./section-backgrounds')
   // Lenis only animates explicit navigation on touch devices. Their gestures stay native.
   const scroll=new Lenis({autoRaf:false,smoothWheel:false,syncTouch:false})
   const backgrounds=setupSectionBackgrounds(enabled)
   const dots=setupDots(element<HTMLCanvasElement>('dots'),enabled)
-  await nextFrame()
+  await afterPaint()
+  const { setupMotifs } = await import('./motifs')
+  const { animate, cubicBezier, hover } = await import('motion')
+  const routeEase = cubicBezier(.42, 0, .58, 1)
+  const { setupProjectPreviews } = await import('./project-previews')
   const motifs=setupMotifs(document.querySelector<HTMLElement>('.feature-motifs')!,enabled)
   const refreshProjects=setupProjects(enabled,motifs.select,open=>{
     gameOpen=open
@@ -45,8 +44,11 @@ async function startPortfolio() {
     backgrounds.contact.refresh()
   },{animate,previews:setupProjectPreviews})
   const motionButton=element<HTMLButtonElement>('motion')
+  await afterPaint()
+  const { setupTextEffects, setRollText } = await import('./text-effects')
   const effects=setupTextEffects(enabled)
-  await nextFrame()
+  await afterPaint()
+  const { setupSections } = await import('./sections')
   const sections=setupSections(enabled,dots.setColor,effects.resolveName,{
     featured:motifs.enter,about:backgrounds.about.enter,contact:backgrounds.contact.enter,
   })
@@ -106,8 +108,9 @@ async function startPortfolio() {
   }
   motionButton.onclick=()=>{animations=!animations;save('motion',animations?'on':'off');applyMotion()}
   reduce.addEventListener('change',applyMotion)
-  await nextFrame()
+  await afterPaint()
   applyTheme();applyMotion()
+  await afterPaint()
   sections.ready()
   document.querySelector('main')!.addEventListener('focusin',event=>{
     const focused=event.target as HTMLElement

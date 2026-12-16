@@ -175,7 +175,11 @@ export function setupDots(canvas: HTMLCanvasElement, motionEnabled: () => boolea
   sections.forEach(section => visibility.observe(section))
   resize()
   return {
-    setColor(next: string) { color = next; schedule() },
+    setColor(next: string) {
+      if (color === next) return
+      color = next
+      schedule()
+    },
     setPaused(value:boolean){paused=value;if(paused){cancelAnimationFrame(frame);frame=0}else leave()},
     refresh: wake,
   }

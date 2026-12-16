@@ -24,7 +24,7 @@ SPEC = dict(light=['f6f4ec','ff4d00','c1d7ed','0f7c3d','0a0a0a','3a5dae'],
 # Keep the actual section boxes and pseudo backgrounds painted. Suppress foreground
 # content only for the pixel exposure. Layout and computed ink colors are preserved.
 DEBUG = """html[data-color-check] :is(header,footer,.page-scroll-ui,#dots,
-[data-section] > *),html[data-color-check] body::before {visibility:hidden!important}
+[data-section] > *),html[data-color-check] #site-grain {visibility:hidden!important}
 html[data-color-check] [data-section]:focus-visible {outline-color:transparent!important}
 html[data-color-check] [data-section] * {visibility:hidden!important}"""
 INK = """() => {

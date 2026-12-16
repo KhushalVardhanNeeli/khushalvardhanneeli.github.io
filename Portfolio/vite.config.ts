@@ -16,6 +16,33 @@ async function bundleScript(entry: string, name: string) {
   return chunk.code
 }
 
+async function bundleBrowserModules() {
+  const result = await build({
+    configFile: false,
+    base: './',
+    build: {
+      write: false,
+      modulePreload: false,
+      rollupOptions: {
+        input: { portfolio: 'src/main.ts', phone: 'src/phone.ts' },
+        output: {
+          entryFileNames: 'assets/[name]-[hash].js',
+          chunkFileNames: 'assets/[name]-[hash].js',
+        },
+      },
+    },
+  })
+  const bundle = Array.isArray(result) ? result[0] : result
+  if (!('output' in bundle)) throw new Error('Missing portfolio browser modules')
+  const chunks = bundle.output.flatMap(item => item.type === 'chunk'
+    ? [{ fileName: item.fileName, source: item.code, entry: item.isEntry ? item.name : undefined }]
+    : [{ fileName: item.fileName, source: item.source, entry: undefined }])
+  const desktop = chunks.find(item => item.entry === 'portfolio')
+  const phone = chunks.find(item => item.entry === 'phone')
+  if (!desktop || !phone) throw new Error('Missing portfolio browser entry')
+  return { chunks, desktop, phone }
+}
+
 const phoneMedia = '(width < 768px), (height < 500px) and (any-pointer: coarse)'
 
 function styles(desktop: string, phone: string) {
@@ -49,10 +76,11 @@ export default defineConfig(({command}) => {
   }
   let scripts: Promise<Awaited<ReturnType<typeof asset>>[]> | undefined
   const runtime = () => scripts ??= Promise.all([
-    asset('src/main.ts','Portfolio','portfolio'),
-    asset('src/phone.ts','PortfolioPhone','phone'),
-    asset('src/phone-art.ts','PortfolioPhoneArt','phone-art'),
+    asset('src/main.ts','Portfolio','file-desktop'),
+    asset('src/phone.ts','PortfolioPhone','file-phone'),
   ])
+  let modules: ReturnType<typeof bundleBrowserModules> | undefined
+  const browserModules = () => modules ??= bundleBrowserModules()
 
   return {
     base: './',
@@ -70,15 +98,20 @@ export default defineConfig(({command}) => {
             return html.replace('<link rel="stylesheet" href="/src/portfolio.css">', styles('/src/portfolio.css','/src/phone.css'))
           }
 
-          const [desktop, phone, art] = await runtime()
-          // A classic script preserves the local file preview as well as HTTP hosting.
-          // Download and start the interactive layer after the static page has painted.
-          const boot = `<script>(()=>{const root=document.documentElement,phone=root.hasAttribute('data-phone');if(phone)root.dataset.phoneArt='./${art.fileName}';const start=()=>{const script=document.createElement('script');script.src=phone?'./${phone.fileName}':'./${desktop.fileName}';document.head.append(script)};if(phone)start();else requestAnimationFrame(()=>requestAnimationFrame(()=>window.requestIdleCallback?requestIdleCallback(start,{timeout:180}):setTimeout(start,0)))})();</script>`
+          const [[desktopFile, phoneFile], { desktop, phone }] = await Promise.all([runtime(), browserModules()])
+          // Classic scripts keep the same preview behavior when opened from disk.
+          const boot = '<script>(()=>{const phone=document.documentElement.hasAttribute("data-phone"),file=location.protocol==="file:";' +
+            'const start=()=>{const script=document.createElement("script");' +
+            'if(!file)script.type="module";script.src=phone?(file?' + JSON.stringify('./' + phoneFile.fileName) + ':' + JSON.stringify('./' + phone.fileName) + '):(file?' +
+            JSON.stringify('./' + desktopFile.fileName) + ':' + JSON.stringify('./' + desktop.fileName) + ');document.head.append(script)};' +
+            'if(phone)start();else requestAnimationFrame(()=>requestAnimationFrame(start))})();</script>'
           return html.replace('<script type="module" src="/src/start.ts"></script>', boot)
         },
       },
       async generateBundle() {
         for (const script of await runtime()) this.emitFile({type:'asset', ...script})
+        const { chunks } = await browserModules()
+        for (const {fileName,source} of chunks) this.emitFile({type:'asset',fileName,source})
         const game = await bundleScript('src/hazard-entry.ts', 'PortfolioHazard')
         this.emitFile({type:'asset',fileName:'assets/hazard-game.js',source:game})
         this.emitFile({type:'asset',fileName:'favicon.ico',source:readFileSync(new URL('./assets/favicon.ico',import.meta.url))})

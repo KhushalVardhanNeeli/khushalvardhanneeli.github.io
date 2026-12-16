@@ -49,7 +49,7 @@ OBSERVE = """() => {
   }).observe(document,{subtree:true,attributes:true,attributeOldValue:true,attributeFilter:['data-entrance']});
 }"""
 ISOLATE = """
-body::before,header,footer,#dots,.page-scroll-ui,
+#site-grain,header,footer,#dots,.page-scroll-ui,
 [data-section] > :not(.section-art,.feature-motifs) { visibility:hidden!important }
 [data-section]:focus-visible { outline-color: transparent!important }
 """
@@ -299,7 +299,7 @@ def phone_art(browser, url, width, height, theme, dest, reduced=False):
         assert page.locator('html').get_attribute('data-phone') is not None
         assert page.locator('.hero-shell .slot[data-glyph]').count()==0, 'Phone played the name scramble'
         assert page.locator('#dots').is_hidden(), 'Phone initialized the desktop dot canvas'
-        assert not any(re.search(r'/assets/portfolio-[a-f0-9]+\.js',request) for request in requests), requests
+        assert not any(re.search(r'/assets/portfolio-[\w-]+\.js',request) for request in requests), requests
         assert not page.locator('#page-scrollbar').is_visible(), 'Phone uses the desktop scrollbar'
         assert page.locator('#contact footer').count()==1, 'Phone controls are outside Contact'
         assert page.locator('#contact footer').evaluate("footer=>getComputedStyle(footer).position")!='fixed'

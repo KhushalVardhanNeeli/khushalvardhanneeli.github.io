@@ -8,6 +8,12 @@
 <script>document.documentElement.toggleAttribute('data-phone',matchMedia('(width < 768px), (height < 500px) and (any-pointer: coarse)').matches)</script>
 <link rel="stylesheet" href="/src/portfolio.css">
 <link rel="preload" href="/assets/bricolage-site.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+[data-layout-pending] [data-section]:not([data-section=hero], [data-layout-ready]) {
+  content-visibility: hidden;
+  contain-intrinsic-block-size: 70svh;
+}
+</style>
 <meta name="description" content="Mechanical engineering and mathematics student at BITS Pilani, Hyderabad. Simulations, computer vision and game dev.">
 <title>Khushal Vardhan Neeli</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ff4d00' d='M0 0h32v32H0z'/%3E%3Cpath d='m7 7 4 0 0 8 8-8h6L14 18l10 8h-6l-7-6v6H7z'/%3E%3C/svg%3E">
@@ -17,6 +23,9 @@
   const root = document.documentElement
   const key = 'kvn-restore-palette'
   const hash = location.hash.slice(1)
+  if (!hash && performance.getEntriesByType('navigation')[0]?.type === 'navigate' && location.protocol !== 'file:') {
+    root.setAttribute('data-layout-pending', '')
+  }
   let section = hash === 'work' ? 'projects' : hash
   try {
     const saved = JSON.parse(sessionStorage.getItem(key) || 'null')
@@ -75,7 +84,7 @@
     noscript{display:block;padding:64px var(--edge);color:#0a0a0a;background:#f6f4ec}
     noscript h1{font-size:clamp(2rem,6vw,5rem)}
     noscript a{text-decoration:underline}
-    body::before,body>header,body>footer,#site-backdrop,#dots,.hero-shell,#about,#experience,#contact{display:none}
+    body>header,body>footer,#site-backdrop,#site-grain,#dots,.hero-shell,#about,#experience,#contact{display:none}
     .featured{--text:var(--featured-text);--muted:var(--featured-muted);--hover:var(--featured-hover);--period:var(--featured-period);background:var(--featured-canvas)}
     #projects{--text:var(--projects-text);--muted:var(--projects-muted);--hover:var(--projects-hover);--period:var(--accent);--rule:var(--projects-rule);background:var(--projects-canvas)}
     .feature-picker [role=group],#filters,#views{display:none}
@@ -89,6 +98,7 @@
     <li><a href="./assets/Khushal_Resume_Core.pdf" target="_blank" rel="noopener noreferrer" aria-label="Résumé (opens in a new tab)">Résumé</a></li>
   </ul>
 </noscript>
+<div id="site-grain" aria-hidden="true"></div>
 <div id="site-backdrop" aria-hidden="true"></div>
 <canvas id="dots" aria-hidden="true"></canvas>
 
@@ -233,6 +243,23 @@
 </div>
 <script>
 (() => {
+  const root = document.documentElement
+  const afterPaint = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)))
+  const layoutReady = (async () => {
+    await globalThis.portfolioStyleReady
+    if (!root.hasAttribute('data-layout-pending')) return
+    await afterPaint()
+    await document.fonts.ready
+    const pending = document.querySelectorAll('main > section[data-section]')
+    for (const section of pending) {
+      section.setAttribute('data-layout-ready', '')
+      await afterPaint()
+    }
+    root.removeAttribute('data-layout-pending')
+    for (const section of pending) section.removeAttribute('data-layout-ready')
+  })()
+  globalThis.portfolioLayoutReady = layoutReady
+
   function goToFragment(hash) {
     let id
     try { id = decodeURIComponent(hash.slice(1)) } catch { return false }
@@ -254,7 +281,11 @@
   document.addEventListener('click', event => {
     if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
     const link = event.target instanceof Element && event.target.closest('a[href^="#"]')
-    if (link && goToFragment(link.hash)) event.preventDefault()
+    if (!link) return
+    if (link.hash !== '#home' && root.hasAttribute('data-layout-pending')) {
+      event.preventDefault()
+      void layoutReady.then(() => goToFragment(link.hash))
+    } else if (goToFragment(link.hash)) event.preventDefault()
   })
 })()
 </script>

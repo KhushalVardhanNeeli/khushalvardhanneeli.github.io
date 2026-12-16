@@ -151,6 +151,11 @@ def navigation(browser, url, width, height, theme, dest):
         assert page.locator('header a').evaluate_all("links => links.every(link => getComputedStyle(link, '::before').content === 'none')")
         if mode=='mouse':
             screenshot(page,dest/'nav-arrival.png')
+            if width >= 768:
+                assert page.locator('#contact h2').evaluate("heading => getComputedStyle(heading).cursor.startsWith('url(')")
+                assert page.locator('figcaption').evaluate("caption => getComputedStyle(caption).cursor.startsWith('url(')")
+                page.mouse.move(width / 2, 3)
+                page.wait_for_function("document.querySelector('header').getBoundingClientRect().top >= -1")
         ctx.close()
 
     page = browser.new_page(viewport={'width':width,'height':height}, color_scheme=theme)

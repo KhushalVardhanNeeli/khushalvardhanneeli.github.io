@@ -1,4 +1,4 @@
-import { setupProjects } from './project-index'
+import { afterPaint, layoutReady } from './startup'
 import { recoverImage, setImage } from './images'
 import { setupReadMore, setupEmailCopy, setupTheme } from './content-controls'
 import { easeInOut, setupPhoneSections } from './phone-sections'
@@ -6,7 +6,7 @@ import { setupNavigation } from './navigation'
 import type { FeaturedMotif } from './motif-art'
 import type { setupPhoneArt } from './phone-art'
 
-function startPhone() {
+async function startPhone() {
   const root = document.documentElement
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
   const motion = document.querySelector<HTMLButtonElement>('#motion')!
@@ -24,20 +24,7 @@ function startPhone() {
     if (loading) return
     loading = true
     try {
-      if ((import.meta as ImportMeta & {env:{DEV:boolean}}).env.DEV) {
-        art = (await import('./phone-art')).setupPhoneArt(enabled)
-      } else {
-        const src = root.dataset.phoneArt!
-        await new Promise<void>((resolve,reject) => {
-          const script = document.createElement('script')
-          script.src = src
-          script.onload = () => { script.remove(); resolve() }
-          script.onerror = () => { script.remove(); reject(new Error('Phone artwork load failed')) }
-          document.head.append(script)
-        })
-        const layer = (globalThis as unknown as {PortfolioPhoneArt: {setupPhoneArt: typeof setupPhoneArt}}).PortfolioPhoneArt
-        art = layer.setupPhoneArt(enabled)
-      }
+      art = (await import('./phone-art')).setupPhoneArt(enabled)
       art.select(selected)
       entered.forEach(name => art?.enter(name))
       art.refresh()
@@ -93,6 +80,8 @@ function startPhone() {
       routeFrame = requestAnimationFrame(frame)
     },stopRoute,false)
 
+  await afterPaint()
+  const { setupProjects } = await import('./project-index')
   const refreshProjects = setupProjects(enabled,name => {
     selected = name
     art?.select(name)
@@ -153,5 +142,4 @@ function startPhone() {
   applyMotion()
 }
 
-const style = (globalThis as typeof globalThis & {portfolioStyleReady?: Promise<void>}).portfolioStyleReady
-void (style ?? Promise.resolve()).then(startPhone)
+void Promise.resolve(layoutReady()).then(startPhone)

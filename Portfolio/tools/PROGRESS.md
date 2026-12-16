@@ -1,3 +1,12 @@
+## Windows desktop mouse and startup
+
+- [x] Reproduce the cursor and hidden-navigation issues at Windows display scales of 100% and 150% in headed Chrome.
+- [x] Use one desktop arrow across the page, and keep text and scrollbar-thumb cursors for their controls.
+- [x] Restore hidden navigation on mouse movement within 24 CSS px of the top edge.
+- [x] Split the HTTP runtime and stage startup layout. Keep the static and file-preview routes working.
+- [x] Pass local color, motion, link, and full browser checks.
+- [ ] Deploy, repeat the headed Windows tests, and record live task peaks at normal and throttled CPU speeds.
+
 ## Navigation marker, clean address, and desktop cursor
 
 - [x] Step 1. Remove the markers beside the nav links and wordmark on desktop and phone. Verify that aria-current still follows the section.
