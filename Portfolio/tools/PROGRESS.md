@@ -5,7 +5,9 @@
 - [x] Restore hidden navigation on mouse movement within 24 CSS px of the top edge.
 - [x] Split the HTTP runtime and stage startup layout. Keep the static and file-preview routes working.
 - [x] Pass local color, motion, link, and full browser checks.
-- [ ] Deploy, repeat the headed Windows tests, and record live task peaks at normal and throttled CPU speeds.
+- [x] Deploy, repeat the headed Windows tests, and record live task peaks at normal and throttled CPU speeds.
+
+[Pages run #24](https://github.com/KhushalVardhanNeeli/khushalvardhanneeli.github.io/actions/runs/49710493919) passed. The live color, motion, links, and phone gates passed. At normal CPU speed, the longest live tasks were 22.99 ms at 100%, 27.95 ms at 150%, and 22.15 ms on the phone profile. The 4× cold-start stress limit remains open. See the [final check](../screenshots/final-check/FINAL-CHECK.md) for both sets of measurements.
 
 ## Navigation marker, clean address, and desktop cursor
 
