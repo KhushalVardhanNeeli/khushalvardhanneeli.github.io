@@ -1,3 +1,4 @@
+import { ms, frame as scheduleFrame, cancelFrame } from './motion'
 type Point = { x: number; y: number }
 type Displacement = Point & { vx: number; vy: number; brightness: number }
 
@@ -5,42 +6,47 @@ const spacing = 20
 const origin = 10
 const radius = 142
 const radiusSquared = radius ** 2
-const ambientFrameInterval = 1000 / 30
 const clearance = 14
 
 export function setupDots(canvas: HTMLCanvasElement, motionEnabled: () => boolean) {
   const ctx = canvas.getContext('2d')!
   const sections = [...document.querySelectorAll<HTMLElement>('[data-dots]')]
   const coarse = matchMedia('(pointer: coarse)')
+  const grids = new Map<number,Path2D>()
   const offsets = new Map<string, Displacement>()
   let pointer: Point | undefined
   let width = 0
   let height = 0
   let frame = 0
+  let yScroll = scrollY
+  let xScroll = scrollX
   let previous = 0
   let drawn = false
   let visible = true
   let color = '#0a0a0a'
 
+  // Cache document coordinates so scroll and pointer frames never measure layout.
+  let bounds: {top:number;bottom:number;size:number}[] = []
+  function measure() {
+    bounds = sections.map(section => {
+      const box = section.getBoundingClientRect()
+      return {top:box.top+scrollY,bottom:box.bottom+scrollY,size:section.dataset.section === 'projects' ? 1 : 1.3}
+    })
+    wake()
+  }
+  const observer = new ResizeObserver(measure)
+  document.querySelectorAll('[data-section]').forEach(section => observer.observe(section))
   let paused=false
   function schedule() {
-    if (!paused && !frame && (visible || drawn) && !document.hidden) frame = requestAnimationFrame(draw)
+    if (!paused && !frame && (visible || drawn) && !document.hidden) frame = scheduleFrame(draw)
   }
 
   function draw(now: number) {
     frame = 0
-    const moving = motionEnabled()
-    const ambient = moving && coarse.matches
-    // The slow touch drift doesn't need to repaint at the display refresh rate.
-    if (ambient && previous && now - previous < ambientFrameInterval - .5) {
-      schedule()
-      return
-    }
-    const strips = sections.map(section => {
-      const bounds = section.getBoundingClientRect()
-      const work = section.dataset.section === 'projects'
-      return { top: Math.max(0,bounds.top), bottom: Math.min(height,bounds.bottom), size: work ? 1 : 1.3 }
-    }).filter(strip => strip.top < strip.bottom)
+    const moving = motionEnabled() && !coarse.matches
+    const strips = bounds.map(({top,bottom,size}) => ({
+      top:Math.max(0,top-yScroll),bottom:Math.min(height,bottom-yScroll),size,
+    })).filter(strip => strip.top < strip.bottom)
     if (drawn) ctx.clearRect(0, 0, width, height)
     drawn = strips.length > 0
     if (!drawn) {
@@ -48,15 +54,10 @@ export function setupDots(canvas: HTMLCanvasElement, motionEnabled: () => boolea
       previous = 0
       return
     }
-    const xScroll = window.scrollX
-    const yScroll = window.scrollY
     const cursor = pointer
-    const mouse = moving && !ambient && cursor &&
+    const mouse = moving && cursor &&
       strips.some(strip => cursor.y >= strip.top && cursor.y < strip.bottom) ? cursor : undefined
-    const target = ambient
-      ? { x: xScroll + width * (.58 + .22 * Math.sin(now / 5100)),
-          y: yScroll + height * (.52 + .21 * Math.cos(now / 6900)) }
-      : mouse && { x: mouse.x + xScroll, y: mouse.y + yScroll }
+    const target = mouse && { x: mouse.x + xScroll, y: mouse.y + yScroll }
 
     const dt = Math.min(48, now - previous || 16) / 1000
     const decay = Math.exp(-24 * dt)
@@ -73,6 +74,32 @@ export function setupDots(canvas: HTMLCanvasElement, motionEnabled: () => boolea
     ctx.clip()
     ctx.fillStyle = color
     ctx.globalAlpha = .125
+    // Most scroll frames have no nearby pointer. Reuse one path per
+    // dot size instead of computing thousands of spring keys and arcs.
+    if (!target && offsets.size === 0) {
+      for (const strip of strips) {
+        let grid = grids.get(strip.size)
+        if (!grid) {
+          grid = new Path2D()
+          for (let y = 0; y <= height + spacing; y += spacing) {
+            for (let x = 0; x <= width + spacing; x += spacing) {
+              grid.moveTo(x + strip.size,y)
+              grid.arc(x,y,strip.size,0,Math.PI*2)
+            }
+          }
+          grids.set(strip.size,grid)
+        }
+        ctx.save()
+        ctx.beginPath()
+        ctx.rect(0,strip.top,width,strip.bottom-strip.top)
+        ctx.clip()
+        ctx.translate(firstX-xScroll,firstY-yScroll)
+        ctx.fill(grid)
+        ctx.restore()
+      }
+      ctx.restore()
+      return
+    }
     ctx.beginPath()
     for (let y = firstY; y < yScroll + height + spacing; y += spacing) {
       const strip = strips.find(strip => y - yScroll >= strip.top && y - yScroll < strip.bottom)
@@ -95,7 +122,7 @@ export function setupDots(canvas: HTMLCanvasElement, motionEnabled: () => boolea
           continue
         }
 
-        const push = (ambient ? 5 : 18) * influence ** 2
+        const push = 18 * influence ** 2
         const targetX = push * (distance ? dx / distance : 1)
         const targetY = distance ? push * dy / distance : 0
         // Critically damped spring, evaluated at the elapsed frame time.
@@ -107,7 +134,7 @@ export function setupDots(canvas: HTMLCanvasElement, motionEnabled: () => boolea
         point.y = targetY + (fromY + speedY * dt) * decay
         point.vx = (point.vx - 24 * speedX * dt) * decay
         point.vy = (point.vy - 24 * speedY * dt) * decay
-        point.brightness += ((ambient ? .16 : .42) * influence - point.brightness) * (1 - decay)
+        point.brightness += (.42 * influence - point.brightness) * (1 - decay)
         if (influence || Math.abs(point.x) + Math.abs(point.y) > .04 || point.brightness > .002) active.add(key)
         const drawX = x + point.x - xScroll
         const drawY = y + point.y - yScroll
@@ -131,7 +158,7 @@ export function setupDots(canvas: HTMLCanvasElement, motionEnabled: () => boolea
       else settling ||= Math.abs(offset.vx) + Math.abs(offset.vy) > .16
     }
     // A stationary pointer needs several frames to settle, then the page can idle.
-    if (ambient || settling || now - lastInput < 450) schedule()
+    if (settling || now - lastInput < ms('slide')) schedule()
   }
 
   let lastInput = 0
@@ -140,6 +167,7 @@ export function setupDots(canvas: HTMLCanvasElement, motionEnabled: () => boolea
     schedule()
   }
   function resize() {
+    grids.clear()
     width = canvas.clientWidth
     height = canvas.clientHeight
     const ratio = Math.min(devicePixelRatio, coarse.matches ? 1.5 : 2)
@@ -159,7 +187,11 @@ export function setupDots(canvas: HTMLCanvasElement, motionEnabled: () => boolea
   window.addEventListener('pointerout', event => { if (!event.relatedTarget) leave() })
   window.addEventListener('pointercancel', leave)
   window.addEventListener('blur', leave)
-  window.addEventListener('scroll', wake, { passive: true })
+  window.addEventListener('scroll', () => {
+    xScroll = scrollX
+    yScroll = scrollY
+    wake()
+  }, { passive: true })
   window.addEventListener('resize', resize)
   coarse.addEventListener('change', wake)
   document.addEventListener('visibilitychange', wake)
@@ -173,6 +205,7 @@ export function setupDots(canvas: HTMLCanvasElement, motionEnabled: () => boolea
     wake()
   })
   sections.forEach(section => visibility.observe(section))
+  measure()
   resize()
   return {
     setColor(next: string) {
@@ -180,7 +213,7 @@ export function setupDots(canvas: HTMLCanvasElement, motionEnabled: () => boolea
       color = next
       schedule()
     },
-    setPaused(value:boolean){paused=value;if(paused){cancelAnimationFrame(frame);frame=0}else leave()},
+    setPaused(value:boolean){paused=value;if(paused){cancelFrame(frame);frame=0}else leave()},
     refresh: wake,
   }
 }

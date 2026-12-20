@@ -1,3 +1,4 @@
+import { seconds } from './motion'
 import { gsap } from 'gsap'
 import { createMotif, type FeaturedMotif } from './motif-art'
 export type { FeaturedMotif } from './motif-art'
@@ -18,11 +19,15 @@ export function setupMotifs(host: HTMLElement, enabled: () => boolean) {
     return motif
   }
 
-  // Prepare offscreen geometry in separate idle callbacks so the first picker
-  // click only updates the project and crossfades the selected SVG.
-  for (const name of ['evaluator', 'mapping'] as const) {
-    if ('requestIdleCallback' in window) requestIdleCallback(() => motifFor(name))
-  }
+  let selected: FeaturedMotif = 'hazard'
+  let near = false
+  const approach = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return
+    approach.disconnect()
+    near = true
+    select(selected)
+  }, {rootMargin:'280px'})
+  approach.observe(host)
 
   function settle() {
     drawing?.kill()
@@ -53,9 +58,9 @@ export function setupMotifs(host: HTMLElement, enabled: () => boolean) {
     dashed?.setAttribute('opacity', '0')
     active.dataset.drawState = 'playing'
     drawing = gsap.timeline({ onComplete: settle })
-    drawing.to(fills, { attr: { opacity: 1 }, duration: .58, stagger: { amount: .48 }, ease: 'none' }, .06)
-      .to(lines, { attr: { 'stroke-dashoffset': 0 }, duration: .85, stagger: { amount: .25 }, ease: 'none' }, .07)
-    if (dashed) drawing.to(dashed, { attr: { opacity: 1 }, duration: 1, ease: 'none' }, .07)
+    drawing.to(fills, { attr: { opacity: 1 }, duration: seconds('fill'), stagger: { amount: seconds('fill-spread') }, ease: 'none' }, seconds('lead'))
+      .to(lines, { attr: { 'stroke-dashoffset': 0 }, duration: seconds('stroke'), stagger: { amount: seconds('spread') }, ease: 'none' }, seconds('stroke-delay'))
+    if (dashed) drawing.to(dashed, { attr: { opacity: 1 }, duration: seconds('dash'), ease: 'none' }, seconds('stroke-delay'))
   }
 
   function keepOnlyActive() {
@@ -65,37 +70,46 @@ export function setupMotifs(host: HTMLElement, enabled: () => boolean) {
     active?.style.removeProperty('opacity')
   }
 
+  function select(name: FeaturedMotif) {
+    selected = name
+    if (!near && !entered) return
+    const motif = motifFor(name)
+    if (motif === active) return
+    const previous = active
+    if (drawing) settle()
+    fade?.kill()
+    active = motif
+    if (!host.contains(motif)) {
+      if (previous && entered && enabled()) motif.style.opacity = '0'
+      host.append(motif)
+    }
+    if (previous && entered && enabled()) {
+      const layers = [...host.querySelectorAll<SVGSVGElement>('.feature-motif')].map(element => ({
+        element, from: Number(element.style.opacity || 1), to: Number(element === motif),
+      }))
+      const mix = { value: 0 }
+      fade = gsap.to(mix, {
+        value: 1, duration: seconds('blend'), ease: scrollEase, onComplete: keepOnlyActive,
+        onUpdate: () => {
+          for (const { element, from, to } of layers) {
+            element.style.opacity = String(from + (to - from)*mix.value)
+          }
+        },
+      })
+    } else keepOnlyActive()
+    if (entered) draw()
+  }
+
+  new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting && entered) { settle(); keepOnlyActive() }
+  }).observe(host)
+
   return {
-    select(name: FeaturedMotif) {
-      const motif = motifFor(name)
-      if (motif === active) return
-      const previous = active
-      if (drawing) settle()
-      fade?.kill()
-      active = motif
-      if (!host.contains(motif)) {
-        if (previous && entered && enabled()) motif.style.opacity = '0'
-        host.append(motif)
-      }
-      if (previous && entered && enabled()) {
-        const layers = [...host.querySelectorAll<SVGSVGElement>('.feature-motif')].map(element => ({
-          element, from: Number(element.style.opacity || 1), to: Number(element === motif),
-        }))
-        const mix = { value: 0 }
-        fade = gsap.to(mix, {
-          value: 1, duration: .6, ease: scrollEase, onComplete: keepOnlyActive,
-          onUpdate: () => {
-            for (const { element, from, to } of layers) {
-              element.style.opacity = String(from + (to - from)*mix.value)
-            }
-          },
-        })
-      } else keepOnlyActive()
-      if (entered) draw()
-    },
+    select,
     enter() {
       entered = true
-      draw()
+      if (!active) select(selected)
+      else draw()
     },
     refreshMotion() {
       if (!enabled()) {

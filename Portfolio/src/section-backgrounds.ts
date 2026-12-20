@@ -1,3 +1,4 @@
+import { ms, frame, cancelFrame } from './motion'
 import { hazardRoute, hazardTerrain } from './hazard-board'
 
 type Point = readonly [number, number]
@@ -5,7 +6,7 @@ type Frame = { elapsed: number; reveal: number; pointer: Point | undefined; stil
 type Paint = (context: CanvasRenderingContext2D, frame: Frame) => void
 
 const frameInterval = 1000 / 30
-const entranceDuration = 1200
+
 const terrainOpacity: Record<string, number> = { '#': .12, v: .10, w: .08 }
 const clamp = (value: number) => Math.min(1,Math.max(0,value))
 const scatter: readonly Point[] = [
@@ -122,7 +123,7 @@ const paintGrid: Paint = (context, { elapsed, reveal, pointer, still }) => {
   context.strokeRect(finish[0]-2.2,finish[1]-2.2,4.4,4.4)
   if (reveal < 1 && route === 0) return
 
-  const phase = elapsed % 20000 / 20000
+  const phase = elapsed % ms('walker') / ms('walker')
   const position = still ? .22 : reveal < 1 ? route : phase
   const opacity = still || reveal < 1 ? .45 : .48*Math.min(1,phase/.025,(1-phase)/.035)
   dot(context,boardWalker(position),.62,opacity)
@@ -148,7 +149,7 @@ const paintFrontier: Paint = (context, { elapsed, reveal: progress, pointer, sti
     if (bright) dot(context,point,1.15+.55*bright,.34*bright*arrival)
     dot(context,point,.44+.35*bright,(.38+.45*bright)*arrival)
   })
-  const phase = elapsed % 5400 / 5400
+  const phase = elapsed % ms('frontier') / ms('frontier')
   const opacity = still ? .78 : .86 * Math.min(1, phase/.13, (1-phase)/.18)
   const point = frontierWalker(still ? .44 : phase)
   context.globalAlpha = .36 * opacity
@@ -176,7 +177,23 @@ function setupBackground(canvas: HTMLCanvasElement, draw: Paint, enabled: () => 
   let lastPaintWasStill = false
   let width = 0
   let height = 0
+  const entranceDuration = ms('reveal')
   const maxScale = once || matchMedia('(pointer: coarse)').matches ? 1.5 : 2
+
+  // The drawing is anchored to the page. Read its box only when layout
+  // changes, never after another animation has written styles in this frame.
+  let left = 0, top = 0, scroll = scrollY
+  if (!once) {
+    const geometry = new ResizeObserver(() => {
+      const box = canvas.getBoundingClientRect()
+      left = box.left
+      top = box.top + scrollY
+    })
+    geometry.observe(canvas)
+    geometry.observe(section)
+    geometry.observe(document.querySelector('main')!)
+    window.addEventListener('scroll', () => { scroll = scrollY }, { passive: true })
+  }
 
   function paint(still: boolean) {
     if (!width || !height) return
@@ -195,8 +212,8 @@ function setupBackground(canvas: HTMLCanvasElement, draw: Paint, enabled: () => 
     const cursor = still ? undefined : getPointer()
     let pointer: Point | undefined
     if (cursor) {
-      const rect = canvas.getBoundingClientRect()
-      pointer = [(cursor[0]-rect.left)*100/rect.width, (cursor[1]-rect.top)*100/rect.height]
+      const scale = Math.min(devicePixelRatio,maxScale)
+      pointer = [(cursor[0]-left)*100*scale/width,(cursor[1]+scroll-top)*100*scale/height]
     }
     draw(context,{ elapsed, reveal, pointer, still })
     context.restore()
@@ -217,7 +234,7 @@ function setupBackground(canvas: HTMLCanvasElement, draw: Paint, enabled: () => 
       paint(true)
       return
     }
-    request = requestAnimationFrame(animate)
+    request = frame(animate)
   }
 
   function refresh() {
@@ -227,10 +244,10 @@ function setupBackground(canvas: HTMLCanvasElement, draw: Paint, enabled: () => 
       return
     }
     if (inView && entered && enabled()) {
-      if (!request) request = requestAnimationFrame(animate)
+      if (!request) request = frame(animate)
       return
     }
-    if (request) cancelAnimationFrame(request)
+    if (request) cancelFrame(request)
     request = 0
     lastFrame = undefined
     if (inView && !enabled()) {

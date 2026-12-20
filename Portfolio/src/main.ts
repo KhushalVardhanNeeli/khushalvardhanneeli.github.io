@@ -1,3 +1,4 @@
+import { seconds, curve, useTicker, frame, cancelFrame } from './motion'
 import { setupReadMore, setupEmailCopy, setupTheme } from './content-controls'
 import { setupProjects } from './project-index'
 import { recoverImage, setImage } from './images'
@@ -17,32 +18,30 @@ async function startPortfolio() {
   const enabled=()=>animations && !reduce.matches && !gameOpen
   await layoutReady()
   const { gsap } = await import('gsap')
+  useTicker(gsap.ticker)
   await afterPaint()
-  const { ScrollTrigger } = await import('gsap/ScrollTrigger')
   const { setupDots } = await import('./dots')
   const { setupSectionBackgrounds } = await import('./section-backgrounds')
-  // Lenis only animates explicit navigation on touch devices. Their gestures stay native.
+  // Only explicit jumps use Lenis. Wheel and touch scrolling stay native.
   const scroll=new Lenis({autoRaf:false,smoothWheel:false,syncTouch:false})
   const backgrounds=setupSectionBackgrounds(enabled)
   const dots=setupDots(element<HTMLCanvasElement>('dots'),enabled)
   await afterPaint()
   const { setupMotifs } = await import('./motifs')
   const { animate, cubicBezier, hover } = await import('motion')
-  const routeEase = cubicBezier(.42, 0, .58, 1)
+  const routeEase = cubicBezier(...curve('scroll'))
   const { setupProjectPreviews } = await import('./project-previews')
   const motifs=setupMotifs(document.querySelector<HTMLElement>('.feature-motifs')!,enabled)
-  const refreshProjects=setupProjects(enabled,motifs.select,open=>{
+  function changeGame(open:boolean){
     gameOpen=open
     root.toggleAttribute('data-game-open',open)
     if(open) {
       navigation.cancel()
       scroll.stop()
     } else scroll.start()
-    gsap.globalTimeline.paused(open)
     dots.setPaused(open)
-    backgrounds.about.refresh()
-    backgrounds.contact.refresh()
-  },{animate,previews:setupProjectPreviews})
+    applyMotion()
+  }
   const motionButton=element<HTMLButtonElement>('motion')
   await afterPaint()
   const { setupTextEffects, setRollText } = await import('./text-effects')
@@ -52,9 +51,21 @@ async function startPortfolio() {
   const sections=setupSections(enabled,dots.setColor,effects.resolveName,{
     featured:motifs.enter,about:backgrounds.about.enter,contact:backgrounds.contact.enter,
   })
-  const advanceScroll=(seconds:number)=>scroll.raf(seconds*1000)
+  let scrollFrame = 0
+  function advanceScroll(now: number) {
+    scrollFrame = 0
+    scroll.raf(now)
+    if (scroll.isScrolling === 'smooth') scrollFrame = frame(advanceScroll,true)
+  }
   gsap.ticker.lagSmoothing(0)
-  scroll.on('scroll',ScrollTrigger.update)
+  document.addEventListener('visibilitychange',()=>{
+    gsap.globalTimeline.paused(document.hidden)
+    if (document.hidden) {
+      effects.reset()
+      copyFeedback(false)
+      settle()
+    }
+  })
   const rail=setupPageScrollbar((target, immediate)=>{
     navigation.cancel()
     scroll.scrollTo(target,{immediate})
@@ -63,6 +74,8 @@ async function startPortfolio() {
     // The normal resize observer already measures stable pages. Refresh only
     // if the destination extends past its most recent measurement.
     if (top>scroll.limit) scroll.resize()
+    cancelFrame(scrollFrame)
+    scroll.raf(performance.now())
     sections.navigate(target)
     scroll.scrollTo(top,{
       immediate: duration===0,
@@ -73,7 +86,9 @@ async function startPortfolio() {
         sections.finishNavigation()
       },
     })
+    if (duration) scrollFrame = frame(advanceScroll,true)
   },()=>{
+    cancelFrame(scrollFrame)
     scroll.stop()
     scroll.start()
   })
@@ -82,7 +97,26 @@ async function startPortfolio() {
   setImage(portrait, 'about-portrait', 640)
 
   const finishBioResize=setupReadMore(enabled)
-  const applyTheme=setupTheme(enabled,sections.refreshTheme,sections.morphing)
+  const {applyTheme,settle}=setupTheme(enabled,sections.refreshTheme,sections.morphing)
+
+  const copy = document.querySelector<HTMLElement>('[data-copy-email]')!
+  let copyMotion: ReturnType<typeof animate> | undefined
+  function copyFeedback(active:boolean) {
+    copyMotion?.cancel()
+    const icon=copy.querySelector('svg')!
+    if (!enabled() || document.hidden) {
+      icon.style.removeProperty('transform')
+      return
+    }
+    copyMotion=animate(icon,{scale:active?1.12:1},{type:'spring',bounce:0,duration:seconds('copy')})
+  }
+  copy.addEventListener('focus',()=>{if(copy.matches(':focus-visible')) copyFeedback(true)})
+  copy.addEventListener('blur',()=>copyFeedback(false))
+  hover(copy,()=>{
+    if(!enabled()) return
+    copyFeedback(true)
+    return ()=>copyFeedback(false)
+  })
 
   function applyMotion(){
     root.dataset.motion=enabled()?'on':'off'
@@ -93,19 +127,19 @@ async function startPortfolio() {
     motifs.refreshMotion()
     backgrounds.about.refresh()
     backgrounds.contact.refresh()
-    if(enabled()) gsap.ticker.add(advanceScroll)
-    else{
+    if(!enabled()){
       navigation.cancel()
       scroll.scrollTo(window.scrollY,{immediate:true})
-      gsap.ticker.remove(advanceScroll)
-    }
-    if(!enabled()){
+      cancelFrame(scrollFrame)
       finishBioResize()
       effects.reset()
+      settle()
+      copyFeedback(false)
     }
     sections.refreshMotion()
     dots.refresh()
   }
+  const refreshProjects=setupProjects(enabled,motifs.select,changeGame,{animate,previews:setupProjectPreviews})
   motionButton.onclick=()=>{animations=!animations;save('motion',animations?'on':'off');applyMotion()}
   reduce.addEventListener('change',applyMotion)
   await afterPaint()
@@ -121,15 +155,16 @@ async function startPortfolio() {
       focused.scrollIntoView({block:'center',behavior:'instant'})
     }
   })
-  hover('[data-copy-email]',button=>{
-    if(!enabled()) return
-    const icon=button.querySelector('svg')!
-    animate(icon,{scale:1.12},{type:'spring',bounce:0,duration:.4})
-    return ()=>{animate(icon,{scale:1},{duration:enabled()?.4:0})}
-  })
   setupEmailCopy()
   const formatter=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'})
-  function tick(){setRollText(element('clock'),formatter.format(new Date()));setTimeout(tick,1000-Date.now()%1000)}
+  let clockTimer=0
+  function tick(){
+    clearTimeout(clockTimer)
+    if(document.hidden) return
+    setRollText(element('clock'),formatter.format(new Date()))
+    clockTimer=window.setTimeout(tick,1000-Date.now()%1000)
+  }
+  document.addEventListener('visibilitychange',tick)
   tick()
 }
 

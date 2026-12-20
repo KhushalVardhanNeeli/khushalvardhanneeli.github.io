@@ -1,13 +1,13 @@
+import { seconds, curve, frame } from './motion'
 import { gsap } from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { SplitText } from 'gsap/SplitText'
 import { cubicBezier } from 'motion'
 import { black, white, blend, cssColor, readable, contrast, canvasInterpolator, type RGB } from './palette-math'
 
-gsap.registerPlugin(ScrollTrigger, SplitText)
+gsap.registerPlugin(SplitText)
 
-export const scrollEase = cubicBezier(.22, 1, .36, 1)
-const paletteEase = cubicBezier(.42, 0, .58, 1)
+export const scrollEase = cubicBezier(...curve('out'))
+const paletteEase = cubicBezier(...curve('scroll'))
 const paletteLine = .65
 const colorNames = ['canvas', 'surface', 'text', 'muted', 'rule', 'hover', 'period'] as const
 type Palette = Record<typeof colorNames[number], RGB> & { grain: number }
@@ -159,7 +159,7 @@ export function setupSections(
         if (role === 'text' && opacity && state.waitingForInk) {
           state.waitingForInk = false
           const pending = state.timeline
-          requestAnimationFrame(() => {
+          frame(() => {
             if (state.timeline === pending) pending?.play()
           })
         }
@@ -196,7 +196,7 @@ export function setupSections(
     const sampleCanvas = canvasInterpolator(from.canvas,to.canvas)
     const progress = { value: 0 }
     paletteTween = gsap.to(progress, {
-      value: 1, duration: 1.1, ease: paletteEase,
+      value: 1, duration: seconds('palette'), ease: paletteEase,
       onUpdate: () => {
         const colors = Object.fromEntries(colorNames.map(key =>
           [key, blend(from[key], to[key], progress.value)])) as Record<typeof colorNames[number], RGB>
@@ -215,12 +215,15 @@ export function setupSections(
   }
   // Programmatic journeys can cross several boundaries. Only their destination
   // owns the tween. User input immediately restores boundary tracking.
-  function releaseDestination() { destination = undefined }
+  function releaseDestination() {
+    if (!destination) return
+    destination = undefined
+    frame(revealVisible)
+  }
   for (const event of ['wheel', 'pointerdown', 'touchstart', 'keydown', 'popstate']) {
     window.addEventListener(event, releaseDestination, { passive: true })
   }
-  function syncPalette(force = false) {
-    const y=scrollY
+  function syncPalette(force = false, y = scrollY) {
     if(!force && active && y===lastPaletteScroll) return
     const upward=y<lastPaletteScroll
     lastPaletteScroll=y
@@ -242,16 +245,26 @@ export function setupSections(
         paletteTween?.kill()
         paint(readPalette(current.name), true)
       } else transition(current.name)
+      // A direct jump can paint before IntersectionObserver delivers its
+      // first entry. Supply the final artwork immediately in static mode.
+      if (!enabled()) reveal(current,y)
     }
   }
 
+  const exits = new IntersectionObserver(entries => {
+    for (const entry of entries) if (!entry.isIntersecting) {
+      const state = states.find(item => item.section === entry.target)!
+      if (state.timeline) finish(state)
+    }
+  })
   function finish(state: Entrance) {
+    exits.unobserve(state.section)
     state.timeline?.kill()
     state.split?.revert()
     state.timeline = undefined
     state.waitingForInk = false
     state.split = undefined
-    gsap.set(state.body, { clearProps: 'opacity,transform' })
+    for (const element of state.body) element.style.removeProperty('transform')
     if (state.counter.textContent !== state.number) state.counter.textContent = state.number
     state.section.dataset.entrance = 'settled'
   }
@@ -266,12 +279,17 @@ export function setupSections(
     state.splitWidth = innerWidth
   }
 
-  function reveal(state: Entrance) {
+  function revealVisible() {
+    const y = scrollY
+    for (const state of states) reveal(state,y)
+  }
+  function reveal(state: Entrance, y = scrollY) {
     if (!ready || root.hasAttribute('data-navigating') || state.section.dataset.entrance !== 'waiting') return
     const measured = sectionGeometry[states.indexOf(state)]
-    const top = measured.top - scrollY
+    const top = measured.top - y
     const visible = Math.min(top + measured.height, innerHeight) - Math.max(top, 0)
     if (visible < Math.min(measured.height, innerHeight) * .35 - 1) return
+    entrances?.unobserve(state.section)
     revealMotifs[state.name]?.()
     if (state.name === 'about') aboutPortrait.enter()
     if (!enabled()) {
@@ -279,6 +297,7 @@ export function setupSections(
       return
     }
 
+    exits.observe(state.section)
     state.section.dataset.entrance = 'playing'
     const waitForInk = state.name === 'featured' && state.section.style.getPropertyValue('--ink-text') === '0'
     state.waitingForInk = waitForInk
@@ -290,66 +309,65 @@ export function setupSections(
     const digits = state.counter.firstChild as Text
     digits.data = '00'
     timeline.to(count, {
-      value: Number(state.number), duration: 1.2, ease: 'none',
+      value: Number(state.number), duration: seconds('reveal'), ease: 'none',
       onUpdate: () => {
         const numeral = String(Math.floor(count.value)).padStart(2, '0')
         if (digits.data !== numeral) digits.data = numeral
       },
     }, 0)
 
-    if (state.name === 'featured') {
-      prepareTitle(state)
-      // Use the known offsets directly. Reading computed transforms in the
-      // color tween would flush layout just as the section becomes legible.
-      function slide(element: HTMLElement, amount: number, unit: '%' | 'px', start: number, duration: number) {
-        const position = { value: amount }
-        const apply = () => { element.style.transform = 'translateY(' + position.value + unit + ')' }
-        apply()
-        timeline.to(position, { value: 0, duration, onUpdate: apply }, start)
-      }
-      state.split!.lines.forEach((line, index) => {
-        if (line instanceof HTMLElement) slide(line,76,'%',.06 + index*.04,.54)
-      })
-      state.body.forEach((element, index) => slide(element,8,'px',.24 + index*.04,.44))
-      return
+    // Offsets are fixed. Avoid GSAP measuring each element's computed
+    // transform during the same frame that changes the section palette.
+    function slide(element: HTMLElement, offset: number, axis: 'X' | 'Y', unit: '%' | 'px', start: number, duration: number) {
+      const position = { value: offset }
+      const apply = () => { element.style.transform = 'translate' + axis + '(' + position.value + unit + ')' }
+      apply()
+      timeline.to(position, { value: 0, duration, onUpdate: apply }, start)
     }
     if (state.name === 'hero') resolveHero()
     else if (state.name !== 'about') {
       prepareTitle(state)
-      const offset = state.name === 'experience' ? { xPercent: -12 } : { yPercent: 76 }
-      timeline.from(state.split!.lines, { ...offset, duration: .54, stagger: .04 }, .06)
+      const horizontal = state.name === 'experience'
+      state.split!.lines.forEach((line, index) => {
+        if (line instanceof HTMLElement) slide(line,horizontal ? -12 : 76,horizontal ? 'X' : 'Y','%',
+          seconds('lead') + index*seconds('stagger'),seconds('title'))
+      })
     }
-    if (state.body.length && state.name !== 'about' && state.name !== 'experience') {
-      timeline.from(state.body, { y: 8, duration: .44, stagger: .04 }, state.name === 'hero' ? .05 : .24)
+    if (state.name !== 'about' && state.name !== 'experience') {
+      const start = seconds(state.name === 'hero' ? 'hero-lead' : 'body-lead')
+      state.body.forEach((element, index) => slide(element,8,'Y','px',start + index*seconds('stagger'),seconds('body')))
     }
   }
 
-  states.forEach(state => {
-    const { section } = state
-    const threshold = () => Math.min(section.offsetHeight, innerHeight) * .35
-    ScrollTrigger.create({
-      trigger: section, start: () => 'top bottom-=' + threshold(), end: () => 'bottom top+=' + threshold(),
-      onEnter: () => reveal(state), onEnterBack: () => reveal(state), onRefresh: () => reveal(state),
-    })
-    if (state.name === 'featured') section.addEventListener('click', event => {
-      if (state.timeline && (event.target as HTMLElement).closest('#feature-prev,#feature-next')) finish(state)
-    }, true)
-  })
-
-  const featured = states.find(({ name }) => name === 'featured')!.section
-  const parallaxFrame = featured.querySelector<HTMLElement>('.frame-back')!
-  const parallax = ScrollTrigger.create({
-    trigger: featured, start: 'top bottom', end: 'bottom top',
-    onUpdate: self => setParallax(self.progress),
-  })
-  function setParallax(progress: number) {
-    parallaxFrame.style.transform = enabled() ? 'translateY(' + ((.5 - progress) * 24) + 'px)' : ''
+  let entrances: IntersectionObserver | undefined
+  function watchEntrances() {
+    entrances?.disconnect()
+    const margin = -Math.round(innerHeight * .35) + 'px'
+    entrances = new IntersectionObserver(entries => {
+      for (const entry of entries) if (entry.isIntersecting) {
+        const state = states.find(item => item.section === entry.target)!
+        reveal(state)
+      }
+    }, {rootMargin:margin+' 0px '+margin+' 0px'})
+    for (const state of states) if (state.section.dataset.entrance === 'waiting') entrances.observe(state.section)
+  }
+  const featured = states.find(({ name }) => name === 'featured')!
+  featured.section.addEventListener('click', event => {
+    if (featured.timeline && (event.target as HTMLElement).closest('#feature-prev,#feature-next')) finish(featured)
+  }, true)
+  const parallaxFrame = featured.section.querySelector<HTMLElement>('.frame-back')!
+  const featuredIndex = states.indexOf(featured)
+  function setParallax(y = scrollY) {
+    const box = sectionGeometry[featuredIndex]
+    const progress = Math.min(1,Math.max(0,(y + innerHeight - box.top)/(innerHeight + box.height)))
+    const transform = enabled() ? 'translateY(' + ((.5 - progress) * 24) + 'px)' : ''
+    if (parallaxFrame.style.transform !== transform) parallaxFrame.style.transform = transform
   }
   let previousScroll = Math.max(0, scrollY)
   let heroEnd = sectionGeometry[0].height
   let downwardTravel = 0
-  function updateHeader() {
-    const current = Math.max(0, scrollY)
+  function updateHeader(y = scrollY) {
+    const current = Math.max(0, y)
     const delta = current - previousScroll
     const beyondHero = current >= heroEnd - 1
     previousScroll = current
@@ -370,29 +388,28 @@ export function setupSections(
   }, { passive: true })
 
   // Main resizes when a Featured title changes or the About text expands.
-  // Read the current geometry for entrances without refreshing every trigger
-  // during these interactions. Only the continuous parallax needs a new range.
-  let layoutChanged = false
+  // Reuse cached geometry during scrolling, including the rear image parallax.
   let layoutFrame = 0
   window.addEventListener('scroll', () => {
-    syncPalette()
-    updateHeader()
-    if (layoutChanged) states.forEach(reveal)
+    const y = scrollY
+    syncPalette(false,y)
+    updateHeader(y)
+    setParallax(y)
   }, { passive: true })
   const refreshSections = new ResizeObserver(() => {
     if (!ready || layoutFrame) return
-    layoutChanged = true
-    layoutFrame = requestAnimationFrame(() => {
+    layoutFrame = frame(() => {
       layoutFrame = 0
       measureSections()
       heroEnd = sectionGeometry[0].height
-      parallax.refresh()
+      setParallax()
       syncPalette()
       updateHeader()
-      states.forEach(reveal)
+      revealVisible()
     })
   })
   states.forEach(({section}) => refreshSections.observe(section))
+  window.addEventListener('resize',watchEntrances)
   return {
     navigate(target: HTMLElement | number) {
       destination = typeof target === 'number'
@@ -402,15 +419,15 @@ export function setupSections(
       if (destination && destination !== active) select(destination)
     },
     finishNavigation() {
-      const state = destination ?? active
-      releaseDestination()
-      if (state) requestAnimationFrame(() => reveal(state))
+      destination = undefined
+      frame(revealVisible)
     },
     ready() {
       ready = true
       measureSections()
-      ScrollTrigger.refresh()
-      states.forEach(reveal)
+      watchEntrances()
+      setParallax()
+      revealVisible()
       // Compute line masks in idle time before scroll-triggered entrances.
       // Revalidate title contents and viewport width when they actually enter.
       document.fonts.ready.then(() => {
@@ -438,9 +455,9 @@ export function setupSections(
       aboutPortrait.refresh()
       refreshExperienceMotion()
       if (!enabled()) states.filter(state => state.timeline).forEach(finish)
-      states.forEach(reveal)
+      revealVisible()
       syncPalette(true)
-      setParallax(parallax.progress)
+      setParallax()
     },
   }
 }
