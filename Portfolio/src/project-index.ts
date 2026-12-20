@@ -1,6 +1,7 @@
+import { ms, seconds, curve, frame, cancelFrame } from './motion'
 import { featuredDescription, featuredProjects, featuredTitle, projectAction, projects, type Project } from './projects'
 import type { FeaturedMotif } from './motifs'
-import {loadGame} from './load-game'
+import {loadGame,prepareBoard} from './load-game'
 import {forgetImage,makeImage,recoverImage,setImage,warmImage} from './images'
 
 const byId=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
@@ -35,6 +36,7 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
     if(project.playable){
       const host=document.createElement('div')
       host.className='playable'
+      prepareBoard(host)
       body.append(host)
       detail.classList.add('game-overlay')
       detail.setAttribute('aria-modal','true')
@@ -52,6 +54,7 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
         const mount=await loadGame()
         if(detail.open && host.isConnected){
           cleanup=mount(host)
+          host.inert=false
           host.querySelector<HTMLElement>('.play-board')!.focus({preventScroll:true})
         }
       }catch(error){detail.close();throw error}
@@ -99,7 +102,7 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
     byId('featured-description').textContent=featuredDescription(project)
     byId('open-feature').textContent=projectAction(project)
     byId('open-feature').onclick=()=>open(project,byId('open-feature'))
-    cancelAnimationFrame(frameUpdate)
+    cancelFrame(frameUpdate)
     const updateImages=()=>{
       updateFrame(frontFrame,media.front,media.legend.split(' / ')[1])
       if (!singleImage) updateFrame(backFrame,media.back,media.legend.split(' / ')[0],768)
@@ -107,8 +110,8 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
     if (enabled() && frontFrame.querySelector('img')) {
       // Let the title and incoming motif reach a frame before swapping the
       // already warmed images. Keep the current images through that frame.
-      frameUpdate=requestAnimationFrame(()=>{
-        frameUpdate=requestAnimationFrame(updateImages)
+      frameUpdate=frame(()=>{
+        frameUpdate=frame(updateImages)
       })
     } else updateImages()
     section.querySelector('figcaption')!.textContent=media.legend
@@ -168,7 +171,9 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
       setImage(link.querySelector('img')!,p.thumbnail,view==='grid'?960:240)
       if(!link.hidden)count++
     }
-    const transition={duration:.42,ease:[.22,1,.36,1] as [number,number,number,number]}
+    const transition={duration:seconds('item'),ease:curve('out')}
+    const positions=new Map<HTMLElement,DOMRect>()
+    if(origin) for(const el of entries.values()) if(!el.hidden) positions.set(el,el.getBoundingClientRect())
     if(animate && origin) for(const el of entries.values()){
       const before=old.get(el)
       if(el.hidden && before){
@@ -176,10 +181,10 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
         ghost.hidden=false;ghost.inert=true;ghost.classList.add('departing')
         Object.assign(ghost.style,{position:'absolute',top:(before.top-origin.top)+'px',left:(before.left-origin.left)+'px',width:before.width+'px',height:before.height+'px',pointerEvents:'none'})
         catalog.append(ghost)
-        const exit=animate(ghost,{opacity:0},{duration:.15})
+        const exit=animate(ghost,{opacity:0},{duration:seconds('exit')})
         animations.add(exit);exit.then(()=>{ghost.remove();animations.delete(exit)})
       }else if(!el.hidden){
-        const after=el.getBoundingClientRect()
+        const after=positions.get(el)!
         const x=before?before.x-after.x:0,y=before?before.y-after.y:8
         const enter=animate(el,{transform:['translate('+x+'px,'+y+'px)','none'],opacity:[before?1:0,1]},transition)
         animations.add(enter);enter.then(()=>animations.delete(enter))
@@ -197,8 +202,13 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
     const tag=button.textContent!
     button.onclick=()=>{if(tag!==selected)change(tag,view)}
   }
-  if(enabled()){
-    filters.classList.add('filter-intro')
+  if(animate && enabled()){
+    const entrance = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      entrance.disconnect()
+      if (enabled()) filters.classList.add('filter-intro')
+    })
+    entrance.observe(filters)
     const finishIntro=()=>filters.classList.remove('filter-intro')
     filters.addEventListener('animationend',finishIntro,{once:true})
     filters.addEventListener('animationcancel',finishIntro,{once:true})
@@ -225,7 +235,7 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
       row.dataset.chipFocus=''
       row.focus({preventScroll:true})
       row.scrollIntoView({block:'center',behavior:'instant'})
-      highlightTimer=window.setTimeout(()=>row.classList.remove('project-highlight'),1600)
+      highlightTimer=window.setTimeout(()=>row.classList.remove('project-highlight'),ms('highlight'))
     })
   }
   return ()=>{if(!enabled()){stopPreview?.();cancelTransitions()}}

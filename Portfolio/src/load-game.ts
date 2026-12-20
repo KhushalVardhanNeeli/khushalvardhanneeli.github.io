@@ -18,3 +18,9 @@ export function loadGame(){
   return pending??=load().catch(error=>{pending=undefined;throw error})
 }
 
+
+// Size the modal on its first paint, even while the game module is in flight.
+export function prepareBoard(host: HTMLElement) {
+  host.inert = true
+  host.innerHTML='<p>Reach the bottom-right corner with four lives. Walk one cell or jump two. Water and volcanoes cost a life. Walls block both moves.</p><canvas width="600" height="600" class="play-board" role="img" tabindex="0" aria-label="Hazard board. Use the arrow keys to move."></canvas><div class="play-controls"><button class="jump" aria-pressed="false">Jump</button>'+['Up','Left','Down','Right'].map(key=>'<button data-step="'+key+'">'+key+'</button>').join('')+'<button class="reset">Reset</button></div><p class="game-state" role="status">Row 1, column 1 · 4 lives · 0 turns · Time 0</p>'
+}
