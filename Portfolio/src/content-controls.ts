@@ -1,36 +1,29 @@
+import { ms, ease } from './motion'
 const element=<T extends HTMLElement>(id:string)=>document.getElementById(id) as T
 
 export function setupReadMore(enabled:()=>boolean){
   const readMore=element<HTMLButtonElement>('read-more')
   const bio=element('about-bio')
   const extraSentences=bio.querySelectorAll<HTMLElement>('.about-extra')
-  let bioResize:Animation|undefined
-
-  function finishBioResize(){
-    bioResize?.cancel()
-    bioResize=undefined
-    delete bio.dataset.resizing
+  const education = document.querySelector<HTMLElement>('.about-education')!
+  let feedback: Animation[] = []
+  function finish() {
+    feedback.forEach(animation => animation.cancel())
+    feedback = []
   }
-
   readMore.addEventListener('click',()=>{
+    finish()
     const expanded=readMore.getAttribute('aria-expanded')==='false'
-    const currentHeight=bio.getBoundingClientRect().height
-    finishBioResize()
     for(const sentence of extraSentences) sentence.hidden=!expanded
     readMore.setAttribute('aria-expanded',String(expanded))
     readMore.textContent=expanded?'READ LESS -':'READ MORE +'
-    if(!enabled()) return
-
-    const nextHeight=bio.getBoundingClientRect().height
-    bio.dataset.resizing=''
-    bioResize=bio.animate(
-      {height:[currentHeight+'px',nextHeight+'px']},
-      {duration:450,easing:'cubic-bezier(.22,1,.36,1)'},
-    )
-    bioResize.onfinish=finishBioResize
+    // Commit the new text flow once, then move only the trailing controls.
+    if (enabled()) feedback = [readMore,education].map(node => node.animate(
+      [{transform:'translateY('+(expanded ? -12 : 12)+'px)'},{transform:'none'}],
+      {duration:ms('slide'),easing:ease('out')},
+    ))
   })
-
-  return finishBioResize
+  return finish
 }
 
 export function setupTheme(enabled:()=>boolean,refreshTheme:()=>void,morphing:()=>boolean){
@@ -50,18 +43,29 @@ export function setupTheme(enabled:()=>boolean,refreshTheme:()=>void,morphing:()
   }
   let themeTransition: ViewTransition | undefined
   let themeFade: Animation | undefined
+  let wipe: Animation | undefined
+  function settle() {
+    if (!themeTransition && !themeFade) return
+    themeTransition?.skipTransition()
+    themeTransition = undefined
+    wipe?.cancel()
+    wipe = undefined
+    delete root.dataset.themeReveal
+    themeFade?.cancel()
+    themeFade = undefined
+    applyTheme()
+  }
   themeButton.onclick=async ()=>{
     const current = theme ?? root.dataset.theme
     const next = current === 'dark' ? 'light' : 'dark'
     theme = next
     try{localStorage.setItem('kvn-theme',next)}catch{/* The current session still works. */}
     if (themeTransition) {
-      themeTransition.skipTransition()
-      applyTheme()
+      settle()
       return
     }
     themeFade?.cancel()
-    if (!enabled()) {
+    if (!enabled() || root.matches('[data-touch],[data-phone]')) {
       applyTheme()
       return
     }
@@ -75,11 +79,11 @@ export function setupTheme(enabled:()=>boolean,refreshTheme:()=>void,morphing:()
       return
     }
     if (!document.startViewTransition) {
-      const fadeOut = document.body.animate({opacity:[1,0]}, {duration:100,fill:'forwards'})
+      const fadeOut = document.body.animate({opacity:[1,0]}, {duration:ms('brief'),fill:'forwards'})
       themeFade = fadeOut
       if (!await fadeOut.finished.then(()=>true,()=>false)) return
       applyTheme()
-      themeFade = document.body.animate({opacity:[0,1]}, {duration:100})
+      themeFade = document.body.animate({opacity:[0,1]}, {duration:ms('brief')})
       fadeOut.cancel()
       return
     }
@@ -93,19 +97,20 @@ export function setupTheme(enabled:()=>boolean,refreshTheme:()=>void,morphing:()
     const reveal = transitionHost.startViewTransition!(applyTheme)
     themeTransition = reveal
     reveal.ready.then(()=>{
-      if (themeTransition !== reveal) return
+      if (themeTransition !== reveal || !enabled()) return
       const host = scope instanceof HTMLElement ? scope : root
-      host.animate({clipPath:[`circle(0px ${center})`,`circle(${radius}px ${center})`]},
-        {duration:650,easing:'ease-in-out',pseudoElement:'::view-transition-new(root)'})
+      wipe = host.animate({clipPath:[`circle(0px ${center})`,`circle(${radius}px ${center})`]},
+        {duration:ms('theme'),easing:ease('scroll'),pseudoElement:'::view-transition-new(root)'})
     }).catch(()=>{})
     reveal.finished.finally(()=>{
       if (themeTransition !== reveal) return
       themeTransition = undefined
+      wipe = undefined
       delete root.dataset.themeReveal
     }).catch(()=>{})
   }
   dark.addEventListener('change',applyTheme)
-  return applyTheme
+  return { applyTheme, settle }
 }
 
 export function setupEmailCopy(){

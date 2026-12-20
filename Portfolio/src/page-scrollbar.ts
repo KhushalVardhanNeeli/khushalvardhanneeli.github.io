@@ -1,3 +1,4 @@
+import { ms } from './motion'
 export function setupPageScrollbar(scrollTo:(target:number, immediate?:boolean)=>void, navigate:(section:HTMLElement,button:HTMLButtonElement)=>void){
   const root=document.documentElement
   const track=document.querySelector<HTMLElement>('#page-scrollbar')!
@@ -26,6 +27,9 @@ export function setupPageScrollbar(scrollTo:(target:number, immediate?:boolean)=
   let thumbTop=0
   let pointer:number|null=null
   let grabOffset=0
+  let headerHeight=0
+  let dragTop=0
+  let dragScale=1
   let hideTimer=0
 
   function update(){
@@ -44,24 +48,33 @@ export function setupPageScrollbar(scrollTo:(target:number, immediate?:boolean)=
   }
 
   function layoutTrack(){
+    const markerGap = parseFloat(getComputedStyle(ui).getPropertyValue('--marker-size'))
     const trackSize=track.clientHeight
     const viewport=root.clientHeight
+    const shown=Math.max(1,trackSize-headerHeight)
+    ui.style.setProperty('--shown-scale',String(shown/Math.max(1,trackSize)))
     thumbSize=Math.min(trackSize,Math.max(48,trackSize*viewport/(pageRange+viewport)))
     thumbTravel=trackSize-thumbSize
     thumb.style.height=thumbSize+'px'
-    const markerGap=24
-    const positions=markerProgress.map(progress=>14+progress*Math.max(0,trackSize-28))
-    for(let index=1;index<positions.length;index++){
-      positions[index]=Math.max(positions[index],positions[index-1]+markerGap)
+    const pad = markerGap/2+2
+    function stops(height:number) {
+      const positions=markerProgress.map(progress=>pad+progress*Math.max(0,height-2*pad))
+      for(let index=1;index<positions.length;index++){
+        positions[index]=Math.max(positions[index],positions[index-1]+markerGap)
+      }
+      let limit=height-pad
+      for(let index=positions.length-1;index>=0;index--){
+        positions[index]=Math.min(positions[index],limit)
+        limit=positions[index]-markerGap
+      }
+      return positions
     }
-    let limit=trackSize-14
-    for(let index=positions.length-1;index>=0;index--){
-      const position=Math.min(positions[index],limit)
-      buttons[index].style.top=position+'px'
-      positions[index]=position/Math.max(1,trackSize)
-      limit=position-markerGap
-    }
-    markerStops=positions
+    const fullStops=stops(trackSize)
+    markerStops=stops(shown).map((position,index)=>{
+      buttons[index].style.top=fullStops[index]+'px'
+      buttons[index].style.setProperty('--shown-shift',(headerHeight+position-fullStops[index])+'px')
+      return position/shown
+    })
     update()
   }
 
@@ -76,17 +89,22 @@ export function setupPageScrollbar(scrollTo:(target:number, immediate?:boolean)=
   }
 
   function measureHeader(){
-    ui.style.setProperty('--scrollbar-header',header.getBoundingClientRect().height+'px')
+    headerHeight=header.getBoundingClientRect().height
+    ui.style.setProperty('--scrollbar-header',headerHeight+'px')
+    layoutTrack()
   }
 
   function seek(event:PointerEvent){
-    const offset=event.clientY-track.getBoundingClientRect().top-grabOffset
+    const offset=(event.clientY-dragTop)/dragScale-grabOffset
     if(thumbTravel) scrollTo(pageRange*Math.min(1,Math.max(0,offset/thumbTravel)),true)
   }
 
   track.addEventListener('pointerdown',event=>{
     if(event.button!==0 || pointer!==null) return
-    const offset=event.clientY-track.getBoundingClientRect().top-thumbTop
+    const rect=track.getBoundingClientRect()
+    dragTop=rect.top
+    dragScale=rect.height/Math.max(1,track.clientHeight)
+    const offset=(event.clientY-dragTop)/dragScale-thumbTop
     const onThumb=offset>=0 && offset<=thumbSize
     pointer=event.pointerId
     grabOffset=onThumb?offset:thumbSize/2
@@ -119,7 +137,7 @@ export function setupPageScrollbar(scrollTo:(target:number, immediate?:boolean)=
     update()
     ui.dataset.scrolling=''
     clearTimeout(hideTimer)
-    hideTimer=window.setTimeout(()=>{delete ui.dataset.scrolling},750)
+    hideTimer=window.setTimeout(()=>{delete ui.dataset.scrolling},ms('marker'))
   },{passive:true})
   new ResizeObserver(measurePage).observe(document.querySelector('main')!)
   new ResizeObserver(measureHeader).observe(header)

@@ -32,11 +32,11 @@
 }
 [data-motion=on] .about-portrait[data-portrait-motion=waiting]{clip-path:polygon(0 0,0 0,0 0,0 0,0 0,0 0)}
 [data-motion=on] .about-portrait[data-portrait-motion=playing]{
-  animation:about-portrait-in .96s cubic-bezier(.3,.05,.24,1) both;
+  animation:about-portrait-in var(--dur-portrait) var(--ease-portrait) both;
 }
-[data-motion=on] #about[data-entrance=waiting] #about-title{clip-path:inset(0 100% 0 0)}
-[data-motion=on] #about[data-entrance=playing] #about-title{
-  animation:about-title-in .54s cubic-bezier(.22,1,.36,1) .12s both;
+:root[data-motion=on]:not([data-phone],[data-touch]) #about[data-entrance=waiting] #about-title{clip-path:inset(0 100% 0 0)}
+:root[data-motion=on]:not([data-phone],[data-touch]) #about[data-entrance=playing] #about-title{
+  animation:about-title-in var(--dur-title) var(--ease-out) var(--dur-press) both;
 }
 @keyframes about-title-in{
   from{clip-path:inset(0 100% 0 0)}
@@ -56,8 +56,7 @@
 }
 .about-bio p{font:inherit}
 .about-bio p+p{margin-top:.6em}
-.about-bio[data-resizing]{overflow:clip}
-.about-extra{transition:opacity 300ms ease}
+.about-extra{transition:opacity var(--dur-fade) var(--ease-fade)}
 @starting-style{
   .about-extra:not([hidden]){opacity:0}
 }
@@ -110,7 +109,6 @@
 .experience-section{min-height:0}
 .experience-list{--route-x:4px;--row-padding:clamp(14px,3.5vh,48px);--node-top:calc(var(--row-padding) + 5px);position:relative;list-style:none;margin:32px 0 0;padding:0}
 .experience-trace{position:absolute;inset:0;pointer-events:none}
-.experience-row{--entrance-ease:cubic-bezier(.22,1,.36,1)}
 .experience-trace::before,.experience-trace::after{content:"";position:absolute}
 .experience-row:not(:last-child) .experience-trace::before{
   inset-block-start:calc(var(--node-top) + 4px);
@@ -132,19 +130,19 @@
 [data-motion=on] [data-row-motion=waiting] .experience-trace::before{transform:scaleY(0)}
 [data-motion=on] [data-row-motion=waiting]::before{opacity:0}
 [data-motion=on] [data-row-motion=playing] .experience-trace::before{
-  animation:experience-connector-in .68s var(--entrance-ease) both;
+  animation:experience-connector-in var(--dur-connector) var(--ease-out) both;
 }
 [data-motion=on] [data-row-motion=playing] .experience-trace::after{
-  animation:experience-rule-in .7s var(--entrance-ease) both;
+  animation:experience-rule-in var(--dur-rule) var(--ease-out) both;
 }
 [data-motion=on] [data-row-motion=playing]::before{
-  animation:experience-node-in .42s var(--entrance-ease) both;
+  animation:experience-node-in var(--dur-item) var(--ease-out) both;
 }
 [data-motion=on] [data-row-motion=playing] .experience-role{
-  animation:experience-content-in .55s var(--entrance-ease) .10s both;
+  animation:experience-content-in var(--dur-row) var(--ease-out) var(--dur-brief) both;
 }
 [data-motion=on] [data-row-motion=playing] .experience-detail{
-  animation:experience-content-in .55s var(--entrance-ease) .22s both;
+  animation:experience-content-in var(--dur-row) var(--ease-out) var(--dur-arrive) both;
 }
 @keyframes experience-connector-in{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 @keyframes experience-rule-in{

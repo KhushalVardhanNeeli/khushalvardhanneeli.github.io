@@ -1,5 +1,4 @@
-const STEP_MS = 110
-const SNAP = 'cubic-bezier(.22,1,.36,1)'
+import { ms, ease, frame } from './motion'
 
 type Rail = {
   positions: () => number[]
@@ -15,6 +14,8 @@ export function setupNavigation(
   allowFlip = true,
 ) {
   const root = document.documentElement
+  const STEP_MS = ms('step')
+  const SNAP = ease('out')
   const sections = [...document.querySelectorAll<HTMLElement>('[data-section]')]
   const links = [...document.querySelectorAll<HTMLAnchorElement>('header a[href^="#"]')]
   const home = document.getElementById('home')!
@@ -79,7 +80,7 @@ export function setupNavigation(
     active = route
     const stepCount = Math.abs(destination - start)
     const motion = enabled() && stepCount > 0
-    const duration = motion ? 900 + (stepCount - 1) * 125 : 0
+    const duration = motion ? ms('scene') + (stepCount - 1) * ms('crossing') : 0
 
     function arrive() {
       if (active !== route) return
@@ -88,7 +89,7 @@ export function setupNavigation(
       delete root.dataset.navigating
       if (motion) {
         agent.getAnimations()[0]?.finish()
-        requestAnimationFrame(() => requestAnimationFrame(() => {
+        frame(() => frame(() => {
           if (!active) agent.hidden = true
         }))
       }
@@ -98,11 +99,11 @@ export function setupNavigation(
       if (motion) {
         animate(arrived.querySelector<HTMLElement>('.section-number')!, [
           { scale: 1.15 }, { scale: 1 },
-        ], { duration: 220, easing: SNAP, pseudoElement: '::before' })
+        ], { duration: ms('arrive'), easing: SNAP, pseudoElement: '::before' })
         animate(arrived.querySelector<HTMLElement>('.section-number')!, [
           { scale: 1.15 }, { scale: 1 },
-        ], { duration: 220, easing: SNAP, pseudoElement: '::after' })
-        const fade = animate(trail, [{ opacity: 1 }, { opacity: 0 }], { duration: 600, fill: 'forwards' })
+        ], { duration: ms('arrive'), easing: SNAP, pseudoElement: '::after' })
+        const fade = animate(trail, [{ opacity: 1 }, { opacity: 0 }], { duration: ms('blend'), fill: 'forwards' })
         fade.onfinish = () => {
           trail.hidden = true
           effects.forEach(effect => effect.cancel())
@@ -119,7 +120,7 @@ export function setupNavigation(
       const corners = source.querySelector<HTMLElement>('.nav-brackets')
       const pulse = flip && source.matches('nav a') ? null : corners ?? source
       if (pulse) animate(pulse, [{ scale: 1 }, { scale: .96, offset: .5 }, { scale: 1 }], {
-        duration: 120, easing: SNAP,
+        duration: root.hasAttribute('data-touch') ? ms('tap') : ms('press'), easing: SNAP,
       })
 
       // The scroll's lead-in absorbs the difference between its duration and

@@ -10,7 +10,7 @@ header a:focus-visible{outline:none}
   pointer-events:none;
   opacity:0;
   transform:scale(1.25);
-  transition:transform 160ms cubic-bezier(.22,1,.36,1),opacity 160ms cubic-bezier(.22,1,.36,1);
+  transition:transform var(--dur-fast) var(--ease-out),opacity var(--dur-fast) var(--ease-out);
 }
 .mark .nav-brackets{inset:1px -4px}
 .nav-brackets i{
@@ -38,7 +38,6 @@ header .mark:is(:hover,:focus-visible,[data-route-lock]) > span:first-child{colo
 [data-nav-flip] nav a:not(:focus-visible) > .nav-brackets{display:none}
 
 [data-navigating] header{transform:none}
-[data-navigating] .page-scroll-ui{top:var(--scrollbar-header,0px)}
 [data-navigating] .page-scroll-markers{opacity:1}
 [data-navigating] .page-scroll-markers button{pointer-events:auto}
 .page-scroll-markers button[data-route-lock]{border-color:currentColor}
