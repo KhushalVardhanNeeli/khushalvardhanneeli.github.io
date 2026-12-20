@@ -18,7 +18,6 @@ type Entrance = {
   counter: HTMLElement
   number: string
   timeline?: gsap.core.Timeline
-  waitingForInk?: boolean
   splitWidth?: number
   split?: SplitText
 }
@@ -156,13 +155,6 @@ export function setupSections(
         if (state.section.style.getPropertyValue(token) !== value) {
           state.section.style.setProperty(token, value)
         }
-        if (role === 'text' && opacity && state.waitingForInk) {
-          state.waitingForInk = false
-          const pending = state.timeline
-          frame(() => {
-            if (state.timeline === pending) pending?.play()
-          })
-        }
       }
     }
     const ink = readable(next.text, canvas, 4.55)
@@ -262,7 +254,6 @@ export function setupSections(
     state.timeline?.kill()
     state.split?.revert()
     state.timeline = undefined
-    state.waitingForInk = false
     state.split = undefined
     for (const element of state.body) element.style.removeProperty('transform')
     if (state.counter.textContent !== state.number) state.counter.textContent = state.number
@@ -284,7 +275,9 @@ export function setupSections(
     for (const state of states) reveal(state,y)
   }
   function reveal(state: Entrance, y = scrollY) {
-    if (!ready || root.hasAttribute('data-navigating') || state.section.dataset.entrance !== 'waiting') return
+    if (!ready || state.section.dataset.entrance !== 'waiting') return
+    // Start the destination as it comes into view. Skip sections crossed en route.
+    if (root.hasAttribute('data-navigating') && state !== destination) return
     const measured = sectionGeometry[states.indexOf(state)]
     const top = measured.top - y
     const visible = Math.min(top + measured.height, innerHeight) - Math.max(top, 0)
@@ -299,10 +292,10 @@ export function setupSections(
 
     exits.observe(state.section)
     state.section.dataset.entrance = 'playing'
-    const waitForInk = state.name === 'featured' && state.section.style.getPropertyValue('--ink-text') === '0'
-    state.waitingForInk = waitForInk
+    // The contrast guard already controls visibility. Run the title slide
+    // alongside the colour change so the two waits never stack.
     const timeline = gsap.timeline({
-      paused: waitForInk, defaults: { ease: scrollEase }, onComplete: () => finish(state),
+      defaults: { ease: scrollEase }, onComplete: () => finish(state),
     })
     state.timeline = timeline
     const count = { value: 0 }
@@ -329,8 +322,8 @@ export function setupSections(
       prepareTitle(state)
       const horizontal = state.name === 'experience'
       state.split!.lines.forEach((line, index) => {
-        if (line instanceof HTMLElement) slide(line,horizontal ? -12 : 76,horizontal ? 'X' : 'Y','%',
-          seconds('lead') + index*seconds('stagger'),seconds('title'))
+        if (line instanceof HTMLElement) slide(line,horizontal ? -8 : 48,horizontal ? 'X' : 'Y','%',
+          seconds('heading-lead') + index*seconds('stagger'),seconds('title'))
       })
     }
     if (state.name !== 'about' && state.name !== 'experience') {

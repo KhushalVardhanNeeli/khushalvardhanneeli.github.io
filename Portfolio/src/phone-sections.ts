@@ -142,8 +142,8 @@ export function setupPhoneSections(enabled: () => boolean, onEnter: (name: strin
     element.dataset.entrance = 'playing'
     const heading = element.querySelector('h2')!
     const animation = heading.animate(
-      [{transform:'translateY(12px)'},{transform:'translateY(0)'}],
-      {duration:ms('base'),easing:ease('out')},
+      [{transform:'translateY(8px)'},{transform:'translateY(0)'}],
+      {duration:ms('title'),easing:ease('out')},
     )
     const counter = element.querySelector<HTMLElement>('.section-number span')!
     const number = counter.textContent!

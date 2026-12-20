@@ -36,11 +36,11 @@
   --dur-fast:160ms;--dur-base:500ms;--dur-scene:900ms;
   --dur-slide:450ms;--dur-fade:300ms;--dur-exit:150ms;--dur-tap:80ms;
   --dur-step:110ms;--dur-crossing:125ms;--dur-press:120ms;--dur-arrive:220ms;
-  --dur-blend:600ms;--dur-palette:1100ms;--dur-reveal:1200ms;
-  --dur-title:540ms;--dur-body:440ms;--dur-stagger:40ms;
-  --dur-lead:60ms;--dur-hero-lead:50ms;--dur-body-lead:240ms;
+  --dur-blend:600ms;--dur-palette:800ms;--dur-reveal:1200ms;
+  --dur-title:400ms;--dur-body:440ms;--dur-heading-lead:20ms;--dur-stagger:40ms;
+  --dur-lead:60ms;--dur-hero-lead:50ms;--dur-body-lead:60ms;
   --dur-portrait:960ms;--dur-connector:680ms;--dur-rule:700ms;
-  --dur-item:420ms;--dur-row:550ms;--dur-brief:100ms;
+  --dur-item:420ms;--dur-row:400ms;--dur-brief:100ms;
   --dur-stroke:850ms;--dur-stroke-delay:70ms;--dur-spread:250ms;
   --dur-fill:580ms;--dur-fill-spread:480ms;--dur-dash:1000ms;
   --dur-preview:650ms;--dur-theme:650ms;--dur-copy:400ms;

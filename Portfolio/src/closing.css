@@ -36,7 +36,7 @@
 }
 :root[data-motion=on]:not([data-phone],[data-touch]) #about[data-entrance=waiting] #about-title{clip-path:inset(0 100% 0 0)}
 :root[data-motion=on]:not([data-phone],[data-touch]) #about[data-entrance=playing] #about-title{
-  animation:about-title-in var(--dur-title) var(--ease-out) var(--dur-press) both;
+  animation:about-title-in var(--dur-title) var(--ease-out) both;
 }
 @keyframes about-title-in{
   from{clip-path:inset(0 100% 0 0)}
@@ -139,10 +139,10 @@
   animation:experience-node-in var(--dur-item) var(--ease-out) both;
 }
 [data-motion=on] [data-row-motion=playing] .experience-role{
-  animation:experience-content-in var(--dur-row) var(--ease-out) var(--dur-brief) both;
+  animation:experience-content-in var(--dur-row) var(--ease-out) var(--dur-heading-lead) both;
 }
 [data-motion=on] [data-row-motion=playing] .experience-detail{
-  animation:experience-content-in var(--dur-row) var(--ease-out) var(--dur-arrive) both;
+  animation:experience-content-in var(--dur-row) var(--ease-out) var(--dur-body-lead) both;
 }
 @keyframes experience-connector-in{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 @keyframes experience-rule-in{
