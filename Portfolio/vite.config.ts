@@ -100,7 +100,7 @@ export default defineConfig(({command}) => {
 
           const [[desktopFile, phoneFile], { desktop, phone }] = await Promise.all([runtime(), browserModules()])
           // Classic scripts keep the same preview behavior when opened from disk.
-          const boot = '<script>(()=>{const phone=document.documentElement.hasAttribute("data-phone"),file=location.protocol==="file:";' +
+          const boot = '<script>(()=>{const phone=document.documentElement.matches("[data-phone],[data-touch]"),file=location.protocol==="file:";' +
             'const start=()=>{const script=document.createElement("script");' +
             'if(!file)script.type="module";script.src=phone?(file?' + JSON.stringify('./' + phoneFile.fileName) + ':' + JSON.stringify('./' + phone.fileName) + '):(file?' +
             JSON.stringify('./' + desktopFile.fileName) + ':' + JSON.stringify('./' + desktop.fileName) + ');document.head.append(script)};' +

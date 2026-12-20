@@ -52,6 +52,7 @@ export function setImage(image: HTMLImageElement, name: AssetName, limit = 960, 
   const media = responsiveAssets[name]
   image.width = media.width
   image.height = media.height
+  if (image.closest('.frame-front')) image.style.setProperty('--image-ratio',media.width+'/'+media.height)
   image.style.setProperty('--image-placeholder', media.color)
   const channels = media.color.slice(1).match(/../g)!.map(channel => {
     const intensity = parseInt(channel, 16) / 255

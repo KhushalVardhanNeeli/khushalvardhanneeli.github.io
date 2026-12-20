@@ -8,14 +8,15 @@ const entities: Record<string, string> = {
 }
 const escape = (value: string) => value.replace(/[&<>"']/g, char => entities[char])
 
-function image(name: Media, alt: string, sizes: string, limit: number) {
+function image(name: Media, alt: string, sizes: string, limit: number, reserve = false) {
   const asset = responsiveAssets[name]
+  const ratio = reserve ? '--image-ratio:' + asset.width + '/' + asset.height + ';' : ''
   const source = (width: number) => './media/' + name + '-' + width + '.webp'
   const widths = asset.widths.filter(width => width <= limit)
   const candidates = widths.map(width => source(width) + ' ' + width + 'w').join(', ')
   return '<img src="' + source(widths[0]) + '" srcset="' + candidates + '" sizes="' + sizes +
     '" width="' + asset.width + '" height="' + asset.height + '" alt="' + escape(alt) +
-    '" loading="lazy" decoding="async" draggable="false" style="--image-placeholder:' + asset.color + '">'
+    '" loading="lazy" decoding="async" draggable="false" style="' + ratio + '--image-placeholder:' + asset.color + '">'
 }
 
 export function renderProjectMarkup(html: string) {
@@ -40,7 +41,7 @@ export function renderProjectMarkup(html: string) {
     'featured-action': escape(projectAction(project)),
     'featured-count': '1 / ' + featuredProjects.length,
     'featured-caption': escape(media.legend),
-    'featured-front': image(media.front, frontAlt, '(max-width: 530px) 68vw, (max-width: 800px) 380px, min(36vw, 416px)', 960),
+    'featured-front': image(media.front, frontAlt, '(max-width: 530px) 68vw, (max-width: 800px) 380px, min(36vw, 416px)', 960, true),
     'featured-back': image(media.back, backAlt, '(max-width: 530px) 48vw, (max-width: 800px) 280px, min(26vw, 326px)', 768),
     'work-filters': tags.join(''),
     'work-count': projects.length + ' / ' + projects.length + ' projects',

@@ -1,3 +1,4 @@
+import { frame as scheduleFrame, cancelFrame } from './motion'
 import { afterPaint, layoutReady } from './startup'
 import { recoverImage, setImage } from './images'
 import { setupReadMore, setupEmailCopy, setupTheme } from './content-controls'
@@ -10,52 +11,68 @@ async function startPhone() {
   const root = document.documentElement
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
   const motion = document.querySelector<HTMLButtonElement>('#motion')!
-  document.querySelector('#contact')!.append(document.querySelector('footer')!)
+  const phone = root.hasAttribute('data-phone')
+  if (phone) document.querySelector('#contact')!.append(document.querySelector('footer')!)
   let animations = true
   try { animations = localStorage.getItem('kvn-motion') !== 'off' } catch { /* Storage is optional. */ }
   let gameOpen = false
   const enabled = () => animations && !reduce.matches && !gameOpen
   let art: ReturnType<typeof setupPhoneArt> | undefined
-  let loading = false
   let selected: FeaturedMotif = 'hazard'
+  let backgrounds: ReturnType<typeof import('./section-backgrounds').setupSectionBackgrounds> | undefined
   const entered = new Set<string>()
+  let loadingArt = false
+  let loadingBackgrounds = false
 
-  async function loadArt() {
-    if (loading) return
-    loading = true
-    try {
+  async function prepare(name: string) {
+    if (name === 'featured' && !loadingArt) {
+      loadingArt = true
       art = (await import('./phone-art')).setupPhoneArt(enabled)
-      art.select(selected)
-      entered.forEach(name => art?.enter(name))
-      art.refresh()
-    } catch (error) {
-      loading = false
-      console.error(error)
+      if (entered.has(name)) art.select(selected)
+    } else if ((name === 'about' || name === 'contact') && !loadingBackgrounds) {
+      loadingBackgrounds = true
+      backgrounds = (await import('./section-backgrounds')).setupSectionBackgrounds(enabled,true)
+      if (entered.has('about')) backgrounds.about.enter()
+      if (entered.has('contact')) backgrounds.contact.enter()
     }
   }
 
   const sections = setupPhoneSections(enabled,name => {
     entered.add(name)
-    if (art) art.enter(name)
-    else if (name === 'about' || name === 'featured' || name === 'contact') void loadArt()
+    if (name === 'featured' && art) art.select(selected)
+    else if ((name === 'about' || name === 'contact') && backgrounds) backgrounds[name].enter()
+    else void prepare(name)
   })
   const approach = new IntersectionObserver(entries => {
-    if (!entries.some(entry => entry.intersectionRatio>0)) return
-    approach.disconnect()
-    void loadArt()
-  })
+    for (const entry of entries) if (entry.isIntersecting) {
+      approach.unobserve(entry.target)
+      void prepare(entry.target.id)
+    }
+  }, {rootMargin:'-1px 0px'})
   document.querySelectorAll('#about,#featured,#contact').forEach(section => approach.observe(section))
+
+  function refreshArt() {
+    backgrounds?.about.refresh()
+    backgrounds?.contact.refresh()
+    if (!enabled()) art?.settle()
+  }
 
   let routeFrame = 0
   function stopRoute() {
-    cancelAnimationFrame(routeFrame)
+    cancelFrame(routeFrame)
     routeFrame = 0
     sections.interrupt()
   }
 
-  const navigation = setupNavigation({positions:sections.positions,highlight:()=>{}},enabled,
+  // Wide touch screens retain the desktop rail and layout without the pointer libraries.
+  const rail = phone ? {positions:sections.positions,highlight:()=>{}} :
+    (await import('./page-scrollbar')).setupPageScrollbar(top => {
+      navigation.cancel()
+      scrollTo(0,top)
+    }, (section,button) => navigation.jump(section,button))
+  const navigation = setupNavigation(rail,enabled,
     (target,top,duration,arrive) => {
-      cancelAnimationFrame(routeFrame)
+      cancelFrame(routeFrame)
       sections.navigate(target)
       function complete() {
         routeFrame = 0
@@ -74,30 +91,28 @@ async function startPhone() {
         // Responsive media above the destination can settle while crossing it.
         const end = sections.targetTop(target,t === 1)
         scrollTo(0,t === 1 ? end : from + (end - from)*easeInOut(t))
-        if (t < 1) routeFrame = requestAnimationFrame(frame)
+        if (t < 1) routeFrame = scheduleFrame(frame,true)
         else complete()
       }
-      routeFrame = requestAnimationFrame(frame)
+      routeFrame = scheduleFrame(frame,true)
     },stopRoute,false)
 
   await afterPaint()
   const { setupProjects } = await import('./project-index')
   const refreshProjects = setupProjects(enabled,name => {
     selected = name
-    art?.select(name)
+    if (entered.has('featured')) art?.select(name)
   },open => {
     gameOpen = open
     root.toggleAttribute('data-game-open',open)
-    if (open) navigation.cancel()
-    sections.refreshMotion()
-    art?.refresh()
-  },{singleImage:true})
+    applyMotion()
+  },{singleImage:phone})
 
   const portrait = document.querySelector<HTMLImageElement>('.about-portrait')!
   recoverImage(portrait)
   setImage(portrait,'about-portrait',640)
   const finishBio = setupReadMore(enabled)
-  const applyTheme = setupTheme(enabled,sections.refreshTheme,sections.morphing)
+  const {applyTheme,settle} = setupTheme(enabled,sections.refreshTheme,sections.morphing)
   setupEmailCopy()
   function applyMotion() {
     root.dataset.motion = enabled() ? 'on' : 'off'
@@ -107,10 +122,11 @@ async function startPhone() {
     if (!enabled()) {
       navigation.cancel()
       finishBio()
+      settle()
     }
     sections.refreshMotion()
     refreshProjects()
-    art?.refresh()
+    refreshArt()
   }
   motion.onclick = () => {
     animations = !animations

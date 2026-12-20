@@ -1,3 +1,4 @@
+import { ms, ease, curve, frame as scheduleFrame, cancelFrame } from './motion'
 import { black, white, blend, cssColor, readable, contrast, canvasInterpolator, type RGB } from './palette-math'
 
 const roles = ['canvas','surface','text','muted','rule','hover','period'] as const
@@ -5,18 +6,21 @@ type Palette = Record<typeof roles[number],RGB>
 type Section = { element: HTMLElement; name: string; top: number; palette: Palette }
 const emptyPalette = Object.fromEntries(roles.map(role => [role,black])) as Palette
 
-// CSS ease-in-out, shared by the scroll journey and flat backdrop.
+// Resolve the same scroll curve as desktop without importing Motion on touch.
+let control: ReturnType<typeof curve> | undefined
+const bezier = (t:number,a:number,b:number) => 3*(1-t)*t*((1-t)*a+t*b)+t*t*t
 export function easeInOut(progress: number) {
+  const [x1,y1,x2,y2] = control ??= curve('scroll')
   let low = 0
   let high = 1
   for (let i = 0; i < 12; i++) {
     const t = (low + high) / 2
-    const x = 1.26*t - .78*t*t + .52*t*t*t
+    const x = bezier(t,x1,x2)
     if (x < progress) low = t
     else high = t
   }
   const t = (low + high) / 2
-  return t*t*(3 - 2*t)
+  return bezier(t,y1,y2)
 }
 
 function channels(value: string): RGB {
@@ -29,6 +33,8 @@ export function setupPhoneSections(enabled: () => boolean, onEnter: (name: strin
   const main = document.querySelector('main')!
   const header = document.querySelector('header')!
   const backdrop = document.querySelector<HTMLElement>('#site-backdrop')!
+  const footer = document.querySelector('footer')!
+  const phone = root.hasAttribute('data-phone')
   const rail = document.querySelector<HTMLElement>('.page-scroll-ui')!
   const sections: Section[] = [...main.querySelectorAll<HTMLElement>('[data-section]')].map(element => {
     const name = element.dataset.section!
@@ -41,6 +47,12 @@ export function setupPhoneSections(enabled: () => boolean, onEnter: (name: strin
   })
   const animations = new Map<Section,() => void>()
   const view = new Set<HTMLElement>()
+  const exits = new IntersectionObserver(entries => {
+    for (const entry of entries) if (!entry.isIntersecting) {
+      const section = sections.find(item => item.element === entry.target)!
+      animations.get(section)?.()
+    }
+  })
   let current: Section | undefined
   let destination: Section | undefined
   let palette: Palette | undefined
@@ -82,14 +94,20 @@ export function setupPhoneSections(enabled: () => boolean, onEnter: (name: strin
     const ink = cssColor(readable(next.text,canvas,4.55))
     header.style.setProperty('--text',ink)
     header.style.setProperty('--period',cssColor(readable(next.period,canvas,4.55)))
-    rail.style.color = cssColor(contrast(black,canvas) > contrast(white,canvas) ? black : white)
+    const railInk = cssColor(contrast(black,canvas) > contrast(white,canvas) ? black : white)
+    rail.style.color = railInk
+    if (!phone) {
+      rail.style.setProperty('--scrollbar-marker-ink',railInk)
+      footer.style.setProperty('--footer-blend','normal')
+      footer.style.setProperty('--footer-ink',ink)
+    }
   }
 
   function select(section: Section, immediate = false) {
     if (current === section && !immediate) return
     current = section
     root.dataset.palette = section.name
-    cancelAnimationFrame(morphFrame)
+    cancelFrame(morphFrame)
     morphFrame = 0
     if (!palette || !enabled() || immediate) {
       paint(section.palette,true)
@@ -100,20 +118,22 @@ export function setupPhoneSections(enabled: () => boolean, onEnter: (name: strin
     const color = canvasInterpolator(from.canvas,to.canvas)
     const start = performance.now()
     function frame(now: number) {
-      const progress = Math.max(0,Math.min(1,(now - start) / 1100))
+      const progress = Math.max(0,Math.min(1,(now - start) / ms('palette')))
       const eased = easeInOut(progress)
       const next = Object.fromEntries(roles.map(role => [role,blend(from[role],to[role],eased)])) as Palette
       next.canvas = color(eased)
       paint(progress === 1 ? to : next,progress === 1)
-      morphFrame = progress < 1 ? requestAnimationFrame(frame) : 0
+      morphFrame = progress < 1 ? scheduleFrame(frame) : 0
     }
-    morphFrame = requestAnimationFrame(frame)
+    morphFrame = scheduleFrame(frame)
   }
 
   function reveal(section: Section) {
     const {element,name} = section
     if (element.dataset.entrance !== 'waiting' || !view.has(element)) return
     if (destination && destination !== section) return
+    entrances?.unobserve(element)
+    view.delete(element)
     onEnter(name)
     if (!enabled()) {
       element.dataset.entrance = 'settled'
@@ -123,24 +143,26 @@ export function setupPhoneSections(enabled: () => boolean, onEnter: (name: strin
     const heading = element.querySelector('h2')!
     const animation = heading.animate(
       [{transform:'translateY(12px)'},{transform:'translateY(0)'}],
-      {duration:1100,easing:'cubic-bezier(.22,1,.36,1)'},
+      {duration:ms('base'),easing:ease('out')},
     )
     const counter = element.querySelector<HTMLElement>('.section-number span')!
     const number = counter.textContent!
     const start = performance.now()
     counter.textContent = '00'
-    let count = requestAnimationFrame(function draw(now) {
-      const value = Math.floor(Number(number)*Math.min(1,(now-start)/1100))
+    let count = scheduleFrame(function draw(now) {
+      const value = Math.floor(Number(number)*Math.min(1,(now-start)/ms('base')))
       const shown = String(value).padStart(2,'0')
       if (counter.textContent !== shown) counter.textContent = shown
-      if (shown !== number) count = requestAnimationFrame(draw)
+      if (shown !== number) count = scheduleFrame(draw)
     })
     const finish = () => {
-      cancelAnimationFrame(count)
+      exits.unobserve(element)
+      cancelFrame(count)
       counter.textContent = number
       element.dataset.entrance = 'settled'
       animations.delete(section)
     }
+    exits.observe(element)
     animations.set(section,() => { animation.cancel(); finish() })
     void animation.finished.then(finish,finish)
   }
@@ -149,7 +171,7 @@ export function setupPhoneSections(enabled: () => boolean, onEnter: (name: strin
     scrollFrame = 0
     const delta = y - previous
     previous = y
-    rail.style.setProperty('--page-progress',String(pageEnd ? Math.min(1,y/pageEnd) : 0))
+    if (phone) rail.style.setProperty('--page-progress',String(pageEnd ? Math.min(1,y/pageEnd) : 0))
     root.toggleAttribute('data-header-scrolled',y > 1)
     if (y < heroEnd || delta < 0) {
       down = 0
@@ -176,6 +198,7 @@ export function setupPhoneSections(enabled: () => boolean, onEnter: (name: strin
   let entrances: IntersectionObserver | undefined
   function watchEntrances() {
     entrances?.disconnect()
+    view.clear()
     const margin = -Math.round(innerHeight * .35) + 'px'
     entrances = new IntersectionObserver(entries => {
       for (const entry of entries) {
@@ -185,11 +208,12 @@ export function setupPhoneSections(enabled: () => boolean, onEnter: (name: strin
         reveal(sections.find(item => item.element === element)!)
       }
     },{rootMargin: margin + ' 0px ' + margin + ' 0px'})
-    for (const {element} of sections) entrances.observe(element)
+    for (const {element} of sections) if (element.dataset.entrance === 'waiting') entrances.observe(element)
   }
   watchEntrances()
   function queue() {
-    if (!scrollFrame) scrollFrame = requestAnimationFrame(() => sync(scrollY))
+    if (scrollFrame) return
+    scrollFrame = scheduleFrame(() => sync(scrollY),true)
   }
   window.addEventListener('scroll',queue,{passive:true})
   window.addEventListener('resize',() => { measure(); watchEntrances(); queue() })
@@ -226,6 +250,7 @@ export function setupPhoneSections(enabled: () => boolean, onEnter: (name: strin
     interrupt() {
       destination = undefined
       sync(scrollY,true)
+      sections.forEach(reveal)
     },
     refreshTheme() {
       readPalettes()

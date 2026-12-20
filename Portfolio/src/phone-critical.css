@@ -59,7 +59,7 @@ h1{font-size:clamp(3.25rem,11vw,11rem);font-weight:780;line-height:.92;letter-sp
   header{padding-inline:12px}
   header .mark{font-size:1.75rem}
   header nav a{font-size:14px}
-  header #theme{width:32px}
+  header #theme{width:44px}
 }
 @media(max-width:355px){header{flex-wrap:wrap;row-gap:0}header nav{margin-left:auto}}
 @media(max-height:650px){:root{--chrome-top:0px}}
