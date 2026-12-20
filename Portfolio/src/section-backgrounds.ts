@@ -269,8 +269,25 @@ function setupBackground(canvas: HTMLCanvasElement, draw: Paint, enabled: () => 
   document.addEventListener('visibilitychange',refresh)
 
   return {
-    enter() { entered = true; refresh() },
-    refresh,
+    enter() {
+      entered = true
+      // A direct desktop jump already passed the section visibility test.
+      // Supply the static frame even if the canvas observer fires a frame later.
+      if (!once && !enabled() && !document.hidden) {
+        revealTime = entranceDuration
+        paint(true)
+      }
+      refresh()
+    },
+    refresh() {
+      // A preference change can arrive between a jump and observer delivery.
+      // Sample once on that action so the previous moving frame never lingers.
+      if (entered && !enabled() && !document.hidden) {
+        const box = section.getBoundingClientRect()
+        visible = box.top < innerHeight && box.bottom > 0
+      }
+      refresh()
+    },
   }
 }
 
