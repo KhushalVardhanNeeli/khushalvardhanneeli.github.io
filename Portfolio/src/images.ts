@@ -44,9 +44,18 @@ export function recoverImage(image: HTMLImageElement) {
   if (image.complete && !image.naturalWidth) retry()
 }
 
-export function setImage(image: HTMLImageElement, name: AssetName, limit = 960, stableSlot = false) {
+export function setImage(image: HTMLImageElement, name: AssetName, limit = 960, stableSlot: boolean | 'observe' = false) {
   const previous = assets.get(image)
   if (previous?.name === name && previous.limit === limit) return
+  // Work changes many card widths in one pass. Let ResizeObserver batch
+  // those measurements instead of forcing layout after each thumbnail.
+  if (stableSlot === 'observe' && previous?.name === name) {
+    previous.limit = limit
+    previous.width = 0
+    responsive.unobserve(image)
+    responsive.observe(image)
+    return
+  }
   const source = { name, limit, width: 0 }
   assets.set(image, source)
   const media = responsiveAssets[name]
@@ -64,7 +73,7 @@ export function setImage(image: HTMLImageElement, name: AssetName, limit = 960, 
   responsive.observe(image)
   // Featured slots keep their width when their images change. The observer
   // still corrects the candidates if a concurrent resize changes the slot.
-  if (image.isConnected) {
+  if (image.isConnected && stableSlot !== 'observe') {
     const width = stableSlot && previous?.width ? previous.width : image.clientWidth
     fitImage(image, source, width)
   }

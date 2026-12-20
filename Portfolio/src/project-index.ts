@@ -147,7 +147,7 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
     const link=catalog.querySelector<HTMLAnchorElement>('[data-id="'+project.id+'"]')!
     const image=link.querySelector('img')!
     recoverImage(image)
-    setImage(image,project.thumbnail,240)
+    setImage(image,project.thumbnail,240,'observe')
     link.addEventListener('blur',()=>{delete link.dataset.chipFocus})
     entries.set(project,link)
   }
@@ -168,14 +168,17 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
     let count=0
     for(const [p,link] of entries){
       link.hidden=selected!=='All'&&!p.tags.includes(selected)
-      setImage(link.querySelector('img')!,p.thumbnail,view==='grid'?960:240)
+      setImage(link.querySelector('img')!,p.thumbnail,view==='grid'?960:240,'observe')
       if(!link.hidden)count++
     }
     const transition={duration:seconds('item'),ease:curve('out')}
     const positions=new Map<HTMLElement,DOMRect>()
     if(origin) for(const el of entries.values()) if(!el.hidden) positions.set(el,el.getBoundingClientRect())
+    const bottom = innerHeight
+    const visible = (rect?: DOMRect) => rect && rect.bottom > 0 && rect.top < bottom
     if(animate && origin) for(const el of entries.values()){
       const before=old.get(el)
+      if (!visible(before) && !visible(positions.get(el))) continue
       if(el.hidden && before){
         const ghost=el.cloneNode(true) as HTMLElement
         ghost.hidden=false;ghost.inert=true;ghost.classList.add('departing')
