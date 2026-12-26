@@ -19,7 +19,7 @@ import http.server
 from verify_colors import Quiet, SITE, SPEC
 from verify_navigation import navigation, navigation_performance
 
-PROJECTS = ('hazard', 'evaluator', 'mapping')
+PROJECTS = ('sky', 'hazard')
 # The independent reference is the recorded Hazard Grid centerline in the portfolio brief assets.
 ROUTE = [(5,5),(5,65),(35,65),(35,75),(45,75),(45,65),(35,85),(45,85),
          (55,75),(55,85),(65,85),(65,75),(85,75),(85,85),(95,85),(95,95)]
@@ -206,7 +206,7 @@ def featured(page, out, background):
     page.add_style_tag(content=ISOLATE+'#site-backdrop{background:rgb'+str(background)+'!important}')
     start_featured(page)
     page.clock.run_for(1650)
-    settled_images=[capture(page,out,'hazard-settled')]
+    settled_images=[capture(page,out,'sky-settled')]
     for project in PROJECTS[1:]:
         page.locator('#feature-next').evaluate('e=>e.click()')
         previous=0
@@ -231,10 +231,10 @@ def featured(page, out, background):
     page.clock.run_for(300)
     page.locator('#feature-next').evaluate('e=>e.click()')
     page.clock.run_for(650)
-    assert vector(page)==[{'name':'mapping','opacity':1,'visible':True}], 'Interrupted motif switch left multiple layers'
+    assert vector(page)==[{'name':'hazard','opacity':1,'visible':True}], 'Interrupted motif switch left multiple layers'
     page.locator('#motion').evaluate('e=>e.click()')
     page.locator('#feature-next').evaluate('e=>e.click()')
-    assert vector(page)==[{'name':'hazard','opacity':1,'visible':True}], 'Featured transition played with Animations off'
+    assert vector(page)==[{'name':'sky','opacity':1,'visible':True}], 'Featured transition played with Animations off'
 
 
 def on_frontier(point):

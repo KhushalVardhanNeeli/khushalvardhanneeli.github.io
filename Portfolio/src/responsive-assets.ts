@@ -1,4 +1,6 @@
 export const responsiveAssets = {
+  "sky-title": {width:480, height:270, color:"#4996EF", widths:[480]},
+  "sky-run": {width:480, height:270, color:"#4996EF", widths:[480]},
   "evaluator-analysis": {
     "width": 960,
     "height": 591,

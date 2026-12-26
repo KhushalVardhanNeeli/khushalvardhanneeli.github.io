@@ -184,6 +184,7 @@ def navigation(browser, url, width, height, theme, dest):
     # Opening the game during a running route must stop the agent and scroll.
     page.goto(url+'#featured')
     page.wait_for_function("document.documentElement.dataset.motion === 'on'")
+    page.locator('#feature-next').click()
     page.locator('#open-feature').wait_for()
     page.evaluate("""() => {
       document.querySelector('nav [href="#contact"]').click();
@@ -216,6 +217,7 @@ def navigation(browser, url, width, height, theme, dest):
         assert page.locator('#featured[data-route-arrival]').count() == 1
         assert page.evaluate("Math.abs(document.querySelector('#featured').getBoundingClientRect().top - 85)") <= 2
         assert page.evaluate("navFrames.length === 0 && navArrivals.at(-1).pulses.length === 0")
+        page.locator('#feature-next').click()
         page.locator('#open-feature').click()
         page.wait_for_selector('.play-board')
         page.evaluate("""() => {

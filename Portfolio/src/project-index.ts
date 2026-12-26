@@ -1,14 +1,14 @@
 import { ms, seconds, curve, frame, cancelFrame } from './motion'
-import { featuredDescription, featuredProjects, featuredTitle, projectAction, projects, type Project } from './projects'
+import { featuredDescription, featuredGames, type FeaturedGame, projectAction, projects, type Project } from './projects'
 import type { FeaturedMotif } from './motifs'
 import {loadGame,prepareBoard} from './load-game'
-import {forgetImage,makeImage,recoverImage,setImage,warmImage} from './images'
+import {makeImage,recoverImage,setImage,warmImage} from './images'
 
 const byId=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
 
-function repositoryLink(project: Project, label: string) {
+function gameLink(game: FeaturedGame, label: string) {
   const link = document.createElement('a')
-  link.href = project.repo
+  link.href = game.url
   link.target = '_blank'
   link.rel = 'noopener noreferrer'
   link.setAttribute('aria-label', label + ' (opens in a new tab)')
@@ -23,33 +23,56 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
   const {animate, previews, singleImage=false}=effects
   const catalog=byId('catalog'),filters=byId('filters'),detail=byId<HTMLDialogElement>('project-detail')
   let selected='All',view='list'
-  const featured=featuredProjects
+  const featured=featuredGames
   let featuredIndex=0
   let frameUpdate=0
   let cleanup:(()=>void)|undefined
   let opener:HTMLElement|null=null
-  async function open(project:Project,trigger:HTMLElement){
+  async function open(game:FeaturedGame,trigger:HTMLElement){
     if(detail.open) return
     opener=trigger
     const body=byId('detail-body')
-    body.innerHTML='<h2 id="detail-title">'+project.title+'<span class="period">.</span></h2><p>'+project.sentence+'</p><p class="credit">'+project.credit+'</p>'
-    if(project.playable){
-      const host=document.createElement('div')
+    const sky=game.feature.motif==='sky'
+    body.innerHTML='<h2 id="detail-title">'+game.title+'<span class="period">.</span></h2>'
+    const host=document.createElement('div')
+    const label=sky ? 'Open full game' : 'View repository'
+    const source=gameLink(game,label)
+    source.className='source-link';source.textContent=label+' ↗'
+    if(sky){
+      detail.classList.add('sky-overlay')
+      const runner=document.createElement('iframe')
+      runner.title='Sky Hop. Tap or press Space to start and jump. Hold to jump higher.'
+      runner.src=game.url+'?embed=1'
+      runner.addEventListener('load',()=>{
+        if(!detail.open || !runner.isConnected) return
+        runner.contentWindow?.focus()
+        // Both Pages sites share an origin. Keys inside a frame do not bubble to the dialog.
+        const doc=runner.contentDocument
+        doc?.querySelector('canvas')?.focus({preventScroll:true})
+        doc?.addEventListener('keydown',event=>{
+          if(event.key==='Escape'){event.preventDefault();detail.close()}
+          if(event.key==='Tab'){
+            event.preventDefault()
+            const next=event.shiftKey ? byId('detail-close') : source
+            next.focus()
+          }
+        })
+      })
+      body.append(runner)
+    }else{
+      body.insertAdjacentHTML('beforeend','<p>'+game.sentence+'</p><p class="credit">'+game.credit+'</p>')
       host.className='playable'
       prepareBoard(host)
       body.append(host)
-      detail.classList.add('game-overlay')
-      detail.setAttribute('aria-modal','true')
-      setGameOpen(true)
-    }else body.append(makeImage(project.thumbnail,project.caption))
-    const source=repositoryLink(project, 'View repository')
-    source.className='source-link';source.textContent='View repository ↗'
+    }
+    detail.classList.add('game-overlay')
+    detail.setAttribute('aria-modal','true')
+    setGameOpen(true)
     body.append(source)
     detail.setAttribute('aria-labelledby','detail-title')
     detail.inert=false
     detail.showModal();detail.scrollTop=0;byId('detail-close').focus()
-    if(project.playable){
-      const host=body.querySelector<HTMLElement>('.playable')!
+    if(!sky){
       try{
         const mount=await loadGame()
         if(detail.open && host.isConnected){
@@ -64,11 +87,9 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
     cleanup?.();cleanup=undefined
     detail.inert=true
     detail.removeAttribute('aria-labelledby')
-    const image=detail.querySelector('img')
-    if(image) forgetImage(image)
     byId('detail-body').replaceChildren()
     if(detail.classList.contains('game-overlay')){
-      detail.classList.remove('game-overlay')
+      detail.classList.remove('game-overlay','sky-overlay')
       detail.removeAttribute('aria-modal')
       setGameOpen(false)
     }
@@ -84,6 +105,15 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
   byId('detail-close').onclick=()=>detail.close()
   detail.addEventListener('click',e=>{if(e.target===detail){const r=detail.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)detail.close()}})
   const section=byId('featured')
+  const play=byId('open-feature'),fallback=byId('sky-link')
+  function setAction(game:FeaturedGame){
+    const linkOnly=game.feature.motif==='sky' && !section.hasAttribute('data-sky-hop-ready')
+    section.querySelector('figcaption')!.textContent=singleImage && game.feature.motif==='sky' ? game.feature.legend.split(' / ')[1] : game.feature.legend
+    fallback.hidden=!linkOnly
+    play.hidden=linkOnly
+    play.textContent=projectAction(game)
+    play.onclick=linkOnly ? null : ()=>open(game,play)
+  }
   const frontFrame=section.querySelector('.frame-front')!
   const backFrame=section.querySelector('.frame-back')!
   function updateFrame(frame: Element, media: Project['thumbnail'], alt: string, limit?: number) {
@@ -94,14 +124,13 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
   }
   function showFeature(index:number){
     featuredIndex=(index+featured.length)%featured.length
-    const project=featured[featuredIndex],media=project.feature!
+    const project=featured[featuredIndex],media=project.feature
     const period=document.createElement('span')
     period.className='period'
     period.textContent='.'
-    byId('featured-title').replaceChildren(featuredTitle(project),period)
+    byId('featured-title').replaceChildren(project.title,period)
     byId('featured-description').textContent=featuredDescription(project)
-    byId('open-feature').textContent=projectAction(project)
-    byId('open-feature').onclick=()=>open(project,byId('open-feature'))
+    setAction(project)
     cancelFrame(frameUpdate)
     const updateImages=()=>{
       updateFrame(frontFrame,media.front,media.legend.split(' / ')[1])
@@ -114,20 +143,19 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
         frameUpdate=frame(updateImages)
       })
     } else updateImages()
-    section.querySelector('figcaption')!.textContent=media.legend
     byId('feature-count').textContent=(featuredIndex+1)+' / '+featured.length
     selectMotif(media.motif)
   }
   // Keep the initial static nodes intact. Swaps use the same project data.
   const first=featured[0]
-  byId('open-feature').onclick=()=>open(first,byId('open-feature'))
-  for(const [frame,name,limit] of [[frontFrame,first.feature!.front,960],[backFrame,first.feature!.back,768]] as const){
+  setAction(first)
+  for(const [frame,name,limit] of [[frontFrame,first.feature.front,960],[backFrame,first.feature.back,768]] as const){
     if (singleImage && frame === backFrame) continue
     const image=frame.querySelector('img')!
     recoverImage(image)
     setImage(image,name,limit)
   }
-  selectMotif(first.feature!.motif)
+  selectMotif(first.feature.motif)
   const nearFeatured = new IntersectionObserver(([entry])=>{
     if(!entry.isIntersecting) return
     nearFeatured.disconnect()
@@ -135,8 +163,8 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
     const front=frontFrame.querySelector('img')!.clientWidth
     const back=singleImage ? 0 : backFrame.querySelector('img')!.clientWidth
     for(const project of featured.slice(1)){
-      warmImage(project.feature!.front,front*ratio)
-      if (!singleImage) warmImage(project.feature!.back,back*ratio)
+      warmImage(project.feature.front,front*ratio)
+      if (!singleImage) warmImage(project.feature.back,back*ratio)
     }
   },{rootMargin:'280px'})
   nearFeatured.observe(section)

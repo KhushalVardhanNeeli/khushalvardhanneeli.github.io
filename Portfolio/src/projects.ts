@@ -22,7 +22,7 @@ export interface Project {
 
   repo:string; thumbnail:AssetName; caption:string
 
-  feature?:{front:AssetName; back:AssetName; legend:string; order:number; motif:FeaturedMotif}; alternate?:AssetName; playable?:boolean
+  alternate?:AssetName
 
 }
 
@@ -36,9 +36,7 @@ export const projects:Project[]=[
 
    repo:github+'hazard-grid-pathfinding',thumbnail:'hazard-route',alternate:'hazard-board',
 
-   feature:{front:'hazard-route',back:'hazard-board',legend:'Initial terrain / recorded route',order:1,motif:'hazard'},
-
-   caption:'Recorded trajectory on the project’s 10 × 10 board, with terrain colors adapted.',playable:true},
+   caption:'Recorded trajectory on the project’s 10 × 10 board, with terrain colors adapted.'},
 
   {id:'mapping',title:'Drone landing-zone mapping',year:2026,tags:['Vision','Robotics','Academics'],
 
@@ -46,8 +44,7 @@ export const projects:Project[]=[
 
    credit:'CS F407 team coursework.',
 
-   repo:github+'drone-landing-zone-mapping',thumbnail:'mapping',caption:'Schematic of the safe-terrain mask and rotated footprint search.',
-   feature:{front:'mapping-footprint',back:'mapping-terrain',legend:'Terrain mask and target / footprint search schematic',order:3,motif:'mapping'}},
+   repo:github+'drone-landing-zone-mapping',thumbnail:'mapping',caption:'Schematic of the safe-terrain mask and rotated footprint search.'},
 
   {id:'evaluator',title:'Drone landing-zone evaluator',year:2026,tags:['Vision','Robotics','Academics'],
 
@@ -55,8 +52,7 @@ export const projects:Project[]=[
 
    credit:'CS F407 Artificial Intelligence, Assignment II.',
 
-   repo:github+'drone-landing-zone-evaluator',thumbnail:'evaluator-analysis',alternate:'evaluator',
-   feature:{front:'evaluator-site',back:'evaluator-mask',legend:'Terrain labels / proposed landing site',order:2,motif:'evaluator'},caption:'The evaluator’s published terrain, depth and landing-footprint analysis.'},
+   repo:github+'drone-landing-zone-evaluator',thumbnail:'evaluator-analysis',alternate:'evaluator',caption:'The evaluator’s published terrain, depth and landing-footprint analysis.'},
 
   {id:'funds',title:'Mutual fund analytics',year:2026,tags:['Finance','Simulation'],
 
@@ -77,9 +73,29 @@ export const projects:Project[]=[
 ]
 
 
-export const featuredProjects = projects.filter(project => project.feature)
-  .sort((a, b) => a.feature!.order - b.feature!.order)
 export const projectTags = ['All', ...new Set(projects.flatMap(project => project.tags))]
-export const featuredTitle = (project: Project) => project.title.replaceAll('-', '\u2011')
-export const featuredDescription = (project: Project) => project.sentence + ' ' + project.credit
-export const projectAction = (project: Project) => project.playable ? 'Play the grid' : 'Explore project'
+
+export type FeaturedGame = Pick<Project, 'title' | 'sentence' | 'credit'> & {
+  url: string
+  feature: {front: AssetName; back: AssetName; legend: string; motif: FeaturedMotif}
+}
+
+const hazard = projects.find(project => project.id === 'hazard')!
+export const featuredGames: FeaturedGame[] = [
+  {
+    title: 'Sky Hop',
+    sentence: 'Guide a living lantern through a forest that shifts from day to night, jumping lava blocks and ducking under low flyers as the pace picks up.',
+    credit: '',
+    url: 'https://khushalvardhanneeli.github.io/endless-runner/',
+    feature: {front:'sky-run', back:'sky-title', legend:'Title screen / Lantern run', motif:'sky'},
+  },
+  {
+    title: 'Hazard Grid',
+    sentence: hazard.sentence,
+    credit: hazard.credit,
+    url: hazard.repo,
+    feature: {front:'hazard-route', back:'hazard-board', legend:'Initial terrain / recorded route', motif:'hazard'},
+  },
+]
+export const featuredDescription = (game: FeaturedGame) => [game.sentence, game.credit].filter(Boolean).join(' ')
+export const projectAction = (game: FeaturedGame) => game.feature.motif === 'sky' ? 'Play' : 'Play the grid'

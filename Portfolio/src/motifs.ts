@@ -19,7 +19,7 @@ export function setupMotifs(host: HTMLElement, enabled: () => boolean) {
     return motif
   }
 
-  let selected: FeaturedMotif = 'hazard'
+  let selected: FeaturedMotif = 'sky'
   let near = false
   const approach = new IntersectionObserver(([entry]) => {
     if (!entry.isIntersecting) return

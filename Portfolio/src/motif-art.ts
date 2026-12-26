@@ -1,6 +1,6 @@
 import { hazardRoute, hazardTerrain } from './hazard-board'
 
-export type FeaturedMotif = 'hazard' | 'evaluator' | 'mapping'
+export type FeaturedMotif = 'sky' | 'hazard'
 type Point = readonly [number, number]
 const svgNamespace = 'http://www.w3.org/2000/svg'
 
@@ -20,7 +20,7 @@ function layer(svg: SVGSVGElement) {
 
 function path(parent: SVGElement, d: string, attributes: Record<string, string | number>) {
   const kind = String(attributes.class)
-  const hasFill = /motif-(depth|surface|contour)/.test(kind)
+  const hasFill = 'fill' in attributes || /motif-(depth|surface)/.test(kind)
   const draw: Record<string, string | number> = kind === 'motif-cell' ? {} :
     'stroke-dasharray' in attributes ? { 'data-line-fade': '' } :
     hasFill ? { 'data-fill': '' } : { 'data-draw': '', pathLength: 1 }
@@ -67,53 +67,35 @@ function hazard(svg: SVGSVGElement) {
   reticle(route,...points[points.length-1])
 }
 
-function evaluator(svg: SVGSVGElement) {
-  const ground = layer(svg)
-  path(ground,'M0 88Q32 96 68 66T160 31V101H0Z',{ class:'motif-depth' })
-  const contours = layer(svg)
-  for (let level = 5; level >= 0; level--) {
-    const radius = 19+level*12
-    const points = Array.from({ length: 49 },(_,index): Point => {
-      const angle = index/48*Math.PI*2
-      const distance = radius*(1+.14*Math.cos(3*angle)+.07*Math.sin(angle+level/5))
-      return [+(108+Math.cos(angle)*distance).toFixed(1),+(50+Math.sin(angle)*distance*.53).toFixed(1)]
-    })
-    path(contours,'M'+coordinates(points)+'Z',{
-      class:level % 2 === 1 ? 'motif-wire motif-contour' : 'motif-wire',
-      'stroke-width':level === 5 ? .55 : .26,
-    })
+function sky(svg: SVGSVGElement) {
+  svg.setAttribute('fill','none')
+  const horizon = layer(svg)
+  const peaks = 'M0 68H6V66H10V64H14V62H19V61H24V63H28V65H33V67H38V70H44V72H50V70H55V66H60V62H65V55'+
+    'H70V47H75V42H81V46H86V51H91V55H97V59H104V54H110V48H116V42H122V36H128V30H134V35H139V40H144V45H149V50H154V54H160'
+  path(horizon,peaks+'V100H0Z',{fill:'#4996EF','fill-opacity':.28})
+  path(horizon,peaks,{stroke:'#4996EF','stroke-width':.55,'stroke-opacity':.75})
+  const clouds = layer(svg)
+  clouds.classList.add('sky-clouds')
+  for (const [x,y] of [[-6,19],[63,23],[99,12],[144,23]]) {
+    const cloud = 'M'+x+' '+y+'v-2h4v-2h4v-2h6v2h3v2h5v2Z'
+    path(clouds,cloud,{fill:'#4996EF','fill-opacity':.4})
+    path(clouds,cloud,{stroke:'#24D5C6','stroke-opacity':.65,'stroke-width':.38})
   }
-  const sites = layer(svg)
-  const footprints = [[54,69,-18],[77,44,18],[112,29,-12],[137,44,24],[124,74,-14]]
-  footprints.forEach(([x,y,angle],index)=>{
-    sites.append(svgNode('rect',{
-      x:x-5,y:y-4,width:10,height:8,transform:'rotate('+angle+' '+x+' '+y+')',
-      class:index === 0 ? 'motif-selected' : 'motif-footprint', 'data-fill':'',
-    }))
-  })
-  reticle(sites,54,69)
-  const rank = svgNode('text',{ x:62,y:68,'font-size':3.3,class:'motif-rank','data-fill':'' })
-  rank.textContent = '01'
-  sites.append(rank)
+  const forest = layer(svg)
+  const trees = Array.from({length:28},(_,i)=>{
+    const y = 74 + [3,0,-6,2,-2,4,-3][i%7]
+    return 'M'+(i*6)+' '+y+'h2v4h2v4h2v4h2V94h-14V'+(y+8)+'h2v-4h2v-4h2Z'
+  }).join('')
+  path(forest,trees,{fill:'#101328','fill-opacity':.32})
+  path(forest,'M0 91H160V100H0Z',{fill:'#302345','fill-opacity':.7})
+  path(forest,'M0 91H160',{stroke:'#24D5C6','stroke-width':.8})
+  const lantern = layer(svg)
+  path(lantern,'M24 91v-6h1v-2h2v-2h3v2h2v2h1v6Z',{fill:'#101328'})
+  path(lantern,'M25 90v-5h7v5Zm2-6v-1h3v1Z',{fill:'#24D5C6'})
+  path(lantern,'M26 86h2v2h-2Zm3 0h2v2h-2Z',{fill:'#FFE055'})
 }
 
-function mapping(svg: SVGSVGElement) {
-  const depth = layer(svg)
-  path(depth,'M0 80L44 88 65 76 107 77 130 54 160 61V101H0Z',{ class:'motif-depth' })
-  const contours = layer(svg)
-  for (let offset = 0; offset < 54; offset += 9) {
-    path(contours,'M0 '+(60+offset)+'L30 '+(51+offset)+' 55 '+(57+offset)+
-      ' 86 '+(32+offset)+' 111 '+(38+offset)+' 160 '+(14+offset),{
-      class:offset % 18 === 0 ? 'motif-wire' : 'motif-footprint', 'stroke-width':.48,
-    })
-  }
-  const track = layer(svg)
-  path(track,'M28 77L132 26',{ class:'motif-route', 'stroke-width':.57, 'stroke-dasharray':'1.2 1.55' })
-  reticle(track,28,77)
-  reticle(track,132,26)
-}
-
-const diagrams = { hazard,evaluator,mapping }
+const diagrams = { sky, hazard }
 
 export function createMotif(name: FeaturedMotif) {
   const svg = svgNode('svg',{

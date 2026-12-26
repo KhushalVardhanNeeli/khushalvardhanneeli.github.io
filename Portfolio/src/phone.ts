@@ -18,7 +18,7 @@ async function startPhone() {
   let gameOpen = false
   const enabled = () => animations && !reduce.matches && !gameOpen
   let art: ReturnType<typeof setupPhoneArt> | undefined
-  let selected: FeaturedMotif = 'hazard'
+  let selected: FeaturedMotif = 'sky'
   let backgrounds: ReturnType<typeof import('./section-backgrounds').setupSectionBackgrounds> | undefined
   const entered = new Set<string>()
   let loadingArt = false

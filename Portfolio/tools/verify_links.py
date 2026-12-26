@@ -17,7 +17,7 @@ def audit(page, state):
         destination = urlsplit(urljoin(page.url, href))
         site = urlsplit(page.url)
         external = destination.scheme in ('http', 'https') and (
-            destination.netloc != site.netloc or destination.path.lower().endswith('.pdf')
+            destination.netloc != site.netloc or destination.path == '/endless-runner/' or destination.path.lower().endswith('.pdf')
         )
         target = link.get_attribute('target')
         rel = set((link.get_attribute('rel') or '').lower().split())
@@ -55,10 +55,13 @@ def main():
             errors += audit(page, 'page')
             total = int(page.locator('#feature-count').text_content().split('/')[-1])
             for index in range(total):
-                page.locator('#open-feature').click()
-                assert page.locator('#project-detail[open] .source-link').count() == 1
-                errors += audit(page, f'project dialog {index + 1}')
-                page.locator('#detail-close').click()
+                if page.locator('#sky-link').is_visible():
+                    assert index == 0 and page.locator('#sky-link a').get_attribute('href') == 'https://khushalvardhanneeli.github.io/endless-runner/'
+                else:
+                    page.locator('#open-feature').click()
+                    assert page.locator('#project-detail[open] .source-link').count() == 1
+                    errors += audit(page, f'project dialog {index + 1}')
+                    page.locator('#detail-close').click()
                 if index + 1 < total:
                     page.locator('#feature-next').click()
             page = browser.new_page(java_script_enabled=False)
