@@ -39,7 +39,7 @@ export function renderProjectMarkup(html: string) {
     'featured-title': escape(project.title) + '<span class="period">.</span>',
     'featured-description': escape(featuredDescription(project)),
     'sky-link': '<a class="feature-action" href="' + escape(project.url) +
-      '" target="_blank" rel="noopener noreferrer" aria-describedby="sky-status" aria-label="Play Sky Hop (opens in a new tab)">Play ↗</a>',
+      '" target="_blank" rel="noopener noreferrer" aria-label="Play Sky Hop (opens in a new tab)">Play ↗</a>',
     'featured-action': escape(projectAction(project)),
     'featured-count': '1 / ' + featuredGames.length,
     'featured-caption': escape(media.legend),
