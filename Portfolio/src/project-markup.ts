@@ -1,4 +1,4 @@
-import { featuredDescription, featuredGames, projectAction, projectTags, projects } from './projects'
+import { featuredAlt, featuredDescription, featuredGames, projectAction, projectTags, projects } from './projects'
 import { responsiveAssets } from './responsive-assets'
 
 type Media = keyof typeof responsiveAssets
@@ -22,7 +22,7 @@ function image(name: Media, alt: string, sizes: string, limit: number, reserve =
 export function renderProjectMarkup(html: string) {
   const project = featuredGames[0]
   const media = project.feature
-  const [backAlt, frontAlt] = media.legend.split(' / ')
+  const [backAlt, frontAlt] = featuredAlt(project)
   const rows = projects.map((entry, index) =>
     '<a class="project" data-id="' + escape(entry.id) + '" href="' + escape(entry.repo) +
     '" target="_blank" rel="noopener noreferrer">' +
@@ -39,7 +39,7 @@ export function renderProjectMarkup(html: string) {
     'featured-title': escape(project.title) + '<span class="period">.</span>',
     'featured-description': escape(featuredDescription(project)),
     'sky-link': '<a class="feature-action" href="' + escape(project.url) +
-      '" target="_blank" rel="noopener noreferrer" aria-label="Play Sky Hop (opens in a new tab)">Play ↗</a>',
+      '" target="_blank" rel="noopener noreferrer" aria-label="Play ' + escape(project.title) + ' (opens in a new tab)">Play ↗</a>',
     'featured-action': escape(projectAction(project)),
     'featured-count': '1 / ' + featuredGames.length,
     'featured-caption': escape(media.legend),

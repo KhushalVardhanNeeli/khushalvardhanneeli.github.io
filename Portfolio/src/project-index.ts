@@ -1,5 +1,5 @@
 import { ms, seconds, curve, frame, cancelFrame } from './motion'
-import { featuredDescription, featuredGames, type FeaturedGame, projectAction, projects, type Project } from './projects'
+import { featuredAlt, featuredDescription, featuredGames, type FeaturedGame, projectAction, projects, type Project } from './projects'
 import type { FeaturedMotif } from './motifs'
 import {loadGame,prepareBoard} from './load-game'
 import {makeImage,recoverImage,setImage,warmImage} from './images'
@@ -36,12 +36,12 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
     body.innerHTML='<h2 id="detail-title">'+game.title+'<span class="period">.</span></h2>'
     const host=document.createElement('div')
     const label=sky ? 'Open full game' : 'View repository'
-    const source=gameLink(game,label)
+    const source=gameLink(game,sky ? label+' for '+game.title : label)
     source.className='source-link';source.textContent=label+' ↗'
     if(sky){
       detail.classList.add('sky-overlay')
       const runner=document.createElement('iframe')
-      runner.title='Sky Hop. Tap or press Space to start and jump. Hold to jump higher.'
+      runner.title=game.title+'. Tap or press Space to start and jump. Hold to jump higher.'
       runner.src=game.url+'?embed=1'
       runner.addEventListener('load',()=>{
         if(!detail.open || !runner.isConnected) return
@@ -133,8 +133,9 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
     setAction(project)
     cancelFrame(frameUpdate)
     const updateImages=()=>{
-      updateFrame(frontFrame,media.front,media.legend.split(' / ')[1])
-      if (!singleImage) updateFrame(backFrame,media.back,media.legend.split(' / ')[0],768)
+      const [backAlt,frontAlt]=featuredAlt(project)
+      updateFrame(frontFrame,media.front,frontAlt)
+      if (!singleImage) updateFrame(backFrame,media.back,backAlt,768)
     }
     if (enabled() && frontFrame.querySelector('img')) {
       // Let the title and incoming motif reach a frame before swapping the

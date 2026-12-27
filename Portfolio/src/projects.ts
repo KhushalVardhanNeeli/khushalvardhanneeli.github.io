@@ -77,14 +77,16 @@ export const projectTags = ['All', ...new Set(projects.flatMap(project => projec
 
 export type FeaturedGame = Pick<Project, 'title' | 'sentence' | 'credit'> & {
   url: string
+  tags?: string[]
   feature: {front: AssetName; back: AssetName; legend: string; motif: FeaturedMotif}
 }
 
 const hazard = projects.find(project => project.id === 'hazard')!
 export const featuredGames: FeaturedGame[] = [
   {
-    title: 'Sky Hop',
-    sentence: 'Guide a living lantern through a forest that shifts from day to night, jumping lava blocks and ducking under low flyers as the pace picks up.',
+    title: 'Lantern Leap',
+    sentence: 'Leap over lava, catch glowing fireflies and skim past low flyers as a little glass lantern races through an alpine sunset.',
+    tags: ['Game', 'Interactive', 'Pixel art', 'Canvas', 'JavaScript'],
     credit: '',
     url: 'https://khushalvardhanneeli.github.io/endless-runner/',
     feature: {front:'sky-run', back:'sky-title', legend:'Title screen / Lantern run', motif:'sky'},
@@ -98,4 +100,7 @@ export const featuredGames: FeaturedGame[] = [
   },
 ]
 export const featuredDescription = (game: FeaturedGame) => [game.sentence, game.credit].filter(Boolean).join(' ')
+export const featuredAlt = (game: FeaturedGame) => game.feature.motif === 'sky'
+  ? [game.title + ' title screen', game.title + ' gameplay with a glass lantern jumping over lava']
+  : game.feature.legend.split(' / ')
 export const projectAction = (game: FeaturedGame) => game.feature.motif === 'sky' ? 'Play' : 'Play the grid'
