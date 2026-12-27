@@ -68,7 +68,13 @@ export const projects:Project[]=[
 
    credit:'Financial analytics toolkit.',
 
-   repo:github+'nifty100-analytics',thumbnail:'nifty',caption:'ABB total assets, charted from the repository’s balance-sheet workbook, December 2012 to March 2024.'}
+   repo:github+'nifty100-analytics',thumbnail:'nifty',caption:'ABB total assets, charted from the repository’s balance-sheet workbook, December 2012 to March 2024.'},
+
+  {id:'lantern',title:'Lantern Leap',year:2026,tags:['Game','Interactive'],
+   sentence:'Run through an alpine forest as a glass lantern. Hold a jump to catch a firefly above the lava.',
+   credit:'Built with JavaScript and HTML5 Canvas.',
+   repo:'https://khushalvardhanneeli.github.io/endless-runner/',thumbnail:'sky-run',alternate:'sky-title',
+   caption:'A lantern jumps over lava as a firefly comes into view.'}
 
 ]
 

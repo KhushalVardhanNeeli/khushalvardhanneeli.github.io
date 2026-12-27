@@ -13,6 +13,7 @@ function image(name: Media, alt: string, sizes: string, limit: number, reserve =
   const ratio = reserve ? '--image-ratio:' + asset.width + '/' + asset.height + ';' : ''
   const source = (width: number) => './media/' + name + '-' + width + '.webp'
   const widths = asset.widths.filter(width => width <= limit)
+  if (!widths.length) widths.push(asset.widths[0])
   const candidates = widths.map(width => source(width) + ' ' + width + 'w').join(', ')
   return '<img src="' + source(widths[0]) + '" srcset="' + candidates + '" sizes="' + sizes +
     '" width="' + asset.width + '" height="' + asset.height + '" alt="' + escape(alt) +
