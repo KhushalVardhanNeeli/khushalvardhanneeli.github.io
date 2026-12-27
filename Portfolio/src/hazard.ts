@@ -21,7 +21,7 @@ export function mountHazard(host:HTMLElement){
       tile(row,col,true)
       previous=row*10+col
     }
-    host.querySelector('.game-state')!.textContent=[message,'Row '+(row+1)+', column '+(col+1),lives+' lives',turns+' turns','Time '+time].filter(Boolean).join(' · ')
+    host.querySelector('.game-state')!.textContent=[message,'Row '+(row+1)+', column '+(col+1),lives+(lives===1?' life':' lives'),turns+(turns===1?' turn':' turns'),'Time '+time].filter(Boolean).join(' · ')
     jumpButton.setAttribute('aria-pressed',String(jump))
   }
   function move(key:string){

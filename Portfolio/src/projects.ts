@@ -87,7 +87,6 @@ export type FeaturedGame = Pick<Project, 'title' | 'sentence' | 'credit'> & {
   feature: {front: AssetName; back: AssetName; legend: string; motif: FeaturedMotif}
 }
 
-const hazard = projects.find(project => project.id === 'hazard')!
 export const featuredGames: FeaturedGame[] = [
   {
     title: 'Lantern Leap',
@@ -95,18 +94,18 @@ export const featuredGames: FeaturedGame[] = [
     tags: ['Game', 'Interactive', 'Pixel art', 'Canvas', 'JavaScript'],
     credit: '',
     url: 'https://khushalvardhanneeli.github.io/endless-runner/',
-    feature: {front:'sky-run', back:'sky-title', legend:'Title screen / Lantern run', motif:'sky'},
+    feature: {front:'sky-run', back:'sky-title', legend:'Title screen / Gameplay', motif:'sky'},
   },
   {
     title: 'Hazard Grid',
-    sentence: hazard.sentence,
-    credit: hazard.credit,
-    url: hazard.repo,
-    feature: {front:'hazard-route', back:'hazard-board', legend:'Initial terrain / recorded route', motif:'hazard'},
+    sentence: 'Can you cross the grid in fewer turns? A jump takes you farther but costs more time.',
+    credit: 'Team project for CS F407.',
+    url: github+'hazard-grid-pathfinding',
+    feature: {front:'hazard-route', back:'hazard-board', legend:'Starting board / Sample route', motif:'hazard'},
   },
 ]
 export const featuredDescription = (game: FeaturedGame) => [game.sentence, game.credit].filter(Boolean).join(' ')
 export const featuredAlt = (game: FeaturedGame) => game.feature.motif === 'sky'
   ? [game.title + ' title screen', game.title + ' gameplay with a glass lantern jumping over lava']
-  : game.feature.legend.split(' / ')
+  : ['Hazard Grid with walls, water and volcanoes', 'A route across Hazard Grid from the top left to the bottom right']
 export const projectAction = (game: FeaturedGame) => game.feature.motif === 'sky' ? 'Play' : 'Play the grid'
