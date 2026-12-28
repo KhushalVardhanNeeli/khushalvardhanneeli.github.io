@@ -47,3 +47,7 @@ Run `pnpm build` from `Portfolio/` to type-check the site and build `Portfolio/d
 - **Dec 9, 2026.** Brightened the Featured green and changed the safe cells in Hazard Grid Pathfinding to `#50E635`. Checked the colors and playable board in both themes on phone and desktop.
 - **Dec 9, 2026.** Rebuilt Featured with layered jade artwork. The project terrain rises and settles as you enter the section, and the three projects still have their own backgrounds. Checked the spring, project switcher, and game at seven viewport sizes in both themes, plus both ways to turn motion off.
 - **Dec 10, 2026.** Fixed text briefly vanishing when scrolling between sections. Checked scrolls in both directions, quick reversals, and jumps in both themes on phone, landscape, and desktop.
+
+## Game credits
+
+[Play Lantern Leap](https://khushalvardhanneeli.github.io/endless-runner/) or read its [development notes](https://github.com/KhushalVardhanNeeli/endless-runner/blob/main/docs/PORTFOLIO.md). The Hazard Grid interaction draws on [our CS F407 team assignment](https://github.com/KhushalVardhanNeeli/hazard-grid-pathfinding#credits).
