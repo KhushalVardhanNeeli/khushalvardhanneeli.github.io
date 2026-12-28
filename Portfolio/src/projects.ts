@@ -30,51 +30,45 @@ export const projects:Project[]=[
 
   {id:'hazard',title:'Hazard Grid Pathfinding',year:2026,tags:['Academics','Simulation','Interactive'],
 
-   sentence:'The solver weighs travel time, turns and lives left to pick a route across the grid.',
+   sentence:'Finds a route across a hazard grid by weighing travel time, turns and remaining lives.',
 
-   credit:'Team project for CS F407.',
+   credit:'CS F407 team coursework.',
 
    repo:github+'hazard-grid-pathfinding',thumbnail:'hazard-route',alternate:'hazard-board',
 
-   caption:'The recorded route across the 10 × 10 board, with updated terrain colours.'},
+   caption:'Recorded trajectory on the project’s 10 × 10 board, with terrain colors adapted.'},
 
   {id:'mapping',title:'Drone landing-zone mapping',year:2026,tags:['Vision','Robotics','Academics'],
 
-   sentence:'Maps terrain and depth to find a safe spot for a package near a target pixel.',
+   sentence:'Maps terrain and relative depth to find a landing footprint near a target pixel.',
 
-   credit:'Team project for CS F407.',
+   credit:'CS F407 team coursework.',
 
-   repo:github+'drone-landing-zone-mapping',thumbnail:'mapping',caption:'Testing which way the package fits on safe ground.'},
+   repo:github+'drone-landing-zone-mapping',thumbnail:'mapping',caption:'Schematic of the safe-terrain mask and rotated footprint search.'},
 
   {id:'evaluator',title:'Drone landing-zone evaluator',year:2026,tags:['Vision','Robotics','Academics'],
 
-   sentence:'Ranks landing spots in an aerial photo by distance and ground roughness, with terrain penalties set for each mission.',
+   sentence:'Ranks candidate footprints in an aerial image using distance, roughness and mission-specific terrain penalties.',
 
    credit:'CS F407 Artificial Intelligence, Assignment II.',
 
-   repo:github+'drone-landing-zone-evaluator',thumbnail:'evaluator-analysis',alternate:'evaluator',caption:'Terrain, depth and possible landing spots in the same aerial photo.'},
+   repo:github+'drone-landing-zone-evaluator',thumbnail:'evaluator-analysis',alternate:'evaluator',caption:'The evaluator’s published terrain, depth and landing-footprint analysis.'},
 
   {id:'funds',title:'Mutual fund analytics',year:2026,tags:['Finance','Simulation'],
 
-   sentence:'See what each mutual fund holds and compare its returns and risk with other funds.',
+   sentence:'Compares fund holdings, returns and risk in a dashboard built from a shared database.',
 
    credit:'Bluestock analytics capstone.',
 
-   repo:github+'mutual-fund-analytics',thumbnail:'funds',alternate:'fund-nav',caption:'The efficient frontier shows how expected returns vary with portfolio risk.'},
+   repo:github+'mutual-fund-analytics',thumbnail:'funds',alternate:'fund-nav',caption:'Efficient frontier chart from the capstone’s portfolio analysis.'},
 
   {id:'nifty',title:'Nifty 100 analytics',year:2026,tags:['Finance'],
 
-   sentence:'Compare financial ratios for Nifty 100 companies in the same sector using a dashboard or Python API.',
+   sentence:'Compares company statements and sector peers through a dashboard and Python API.',
 
    credit:'Financial analytics toolkit.',
 
-   repo:github+'nifty100-analytics',thumbnail:'nifty',caption:'ABB’s total assets from December 2012 to March 2024, using its balance sheets.'},
-
-  {id:'lantern',title:'Lantern Leap',year:2026,tags:['Game','Interactive'],
-   sentence:'Run through an alpine forest as a glass lantern. Hold a jump to catch a firefly above the lava.',
-   credit:'Built with JavaScript and HTML5 Canvas.',
-   repo:'https://khushalvardhanneeli.github.io/endless-runner/',thumbnail:'sky-run',alternate:'sky-title',
-   caption:'A lantern jumps over lava as a firefly comes into view.'}
+   repo:github+'nifty100-analytics',thumbnail:'nifty',caption:'ABB total assets, charted from the repository’s balance-sheet workbook, December 2012 to March 2024.'}
 
 ]
 
@@ -87,6 +81,7 @@ export type FeaturedGame = Pick<Project, 'title' | 'sentence' | 'credit'> & {
   feature: {front: AssetName; back: AssetName; legend: string; motif: FeaturedMotif}
 }
 
+const hazard = projects.find(project => project.id === 'hazard')!
 export const featuredGames: FeaturedGame[] = [
   {
     title: 'Lantern Leap',
@@ -94,18 +89,18 @@ export const featuredGames: FeaturedGame[] = [
     tags: ['Game', 'Interactive', 'Pixel art', 'Canvas', 'JavaScript'],
     credit: '',
     url: 'https://khushalvardhanneeli.github.io/endless-runner/',
-    feature: {front:'sky-run', back:'sky-title', legend:'Title screen / Gameplay', motif:'sky'},
+    feature: {front:'sky-run', back:'sky-title', legend:'Title screen / Lantern run', motif:'sky'},
   },
   {
     title: 'Hazard Grid',
-    sentence: 'Can you cross the grid in fewer turns? A jump takes you farther but costs more time.',
-    credit: 'Team project for CS F407.',
-    url: github+'hazard-grid-pathfinding',
-    feature: {front:'hazard-route', back:'hazard-board', legend:'Starting board / Sample route', motif:'hazard'},
+    sentence: hazard.sentence,
+    credit: hazard.credit,
+    url: hazard.repo,
+    feature: {front:'hazard-route', back:'hazard-board', legend:'Initial terrain / recorded route', motif:'hazard'},
   },
 ]
 export const featuredDescription = (game: FeaturedGame) => [game.sentence, game.credit].filter(Boolean).join(' ')
 export const featuredAlt = (game: FeaturedGame) => game.feature.motif === 'sky'
   ? [game.title + ' title screen', game.title + ' gameplay with a glass lantern jumping over lava']
-  : ['Hazard Grid with walls, water and volcanoes', 'A route across Hazard Grid from the top left to the bottom right']
+  : game.feature.legend.split(' / ')
 export const projectAction = (game: FeaturedGame) => game.feature.motif === 'sky' ? 'Play' : 'Play the grid'
