@@ -447,7 +447,8 @@ def input_modes(browser, url, w, h, theme):
                     else:
                         track=page.locator('#page-scrollbar').bounding_box()
                         page.mouse.move(track['x']+track['width']/2,track['height']/2)
-                        page.locator(f'.page-scroll-markers [aria-label="{name.title()}"]').click(force=True)
+                        label = 'Games' if name == 'featured' else name.title()
+                        page.locator(f'.page-scroll-markers [aria-label="{label}"]').click(force=True)
                     entered(name)
                     go(page,'hero')
                     page.wait_for_timeout(100)

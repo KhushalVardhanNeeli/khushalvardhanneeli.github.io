@@ -11,12 +11,15 @@ const escape = (value: string) => value.replace(/[&<>"']/g, char => entities[cha
 function image(name: Media, alt: string, sizes: string, limit: number, reserve = false) {
   const asset = responsiveAssets[name]
   const ratio = reserve ? '--image-ratio:' + asset.width + '/' + asset.height + ';' : ''
+  // The runner is near the left edge of the wide gameplay capture.
+  const focus = name === 'sky-run' && !reserve ? 'object-position:left center;' : ''
   const source = (width: number) => './media/' + name + '-' + width + '.webp'
   const widths = asset.widths.filter(width => width <= limit)
+  if (!widths.length) widths.push(asset.widths[0])
   const candidates = widths.map(width => source(width) + ' ' + width + 'w').join(', ')
   return '<img src="' + source(widths[0]) + '" srcset="' + candidates + '" sizes="' + sizes +
     '" width="' + asset.width + '" height="' + asset.height + '" alt="' + escape(alt) +
-    '" loading="lazy" decoding="async" draggable="false" style="' + ratio + '--image-placeholder:' + asset.color + '">'
+    '" loading="lazy" decoding="async" draggable="false" style="' + ratio + focus + '--image-placeholder:' + asset.color + '">'
 }
 
 export function renderProjectMarkup(html: string) {
