@@ -84,3 +84,42 @@ Firefox reported early layout at the embedded game URL and an advisory about scr
 
 Hypothesis: matching the width of the bold fallback to Bricolage avoids the second word moving lines at 412 px. Compare before/after word positions under delayed loading and settled screenshots. Files: src/style.css and src/phone-critical.css. Change only the bold fallback descriptors, retaining their effective vertical metrics. Gates include zero median TBT, zero console errors and warnings, preserved screenshots, nondecreasing category scores and CLS no higher than the local baseline.
 
+
+### c1 result — reverted
+
+Median TBT was 0 ms mobile and 0 ms desktop. Browser checks recorded 9 cases with warnings. The release requires zero for both. The 412 px heading’s second word was 0 px below the first before the font loaded and 0 px below it afterwards. Browser cases passed/failed: (48, 0). The unchanged baseline had 12 warning cases before landscape retries. See the measured rows below.
+
+### c1
+
+| Preset and run | Perf | A11y | BP | SEO | LCP ms | TBT ms | CLS | Transfer B | Requests | JS B | CSS B | Fonts B | Games |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| mobile 1 | 100 | 100 | 100 | 100 | 658.73555 | 0 | 0 | 127949 | 11 | 15653 | 9576 | 54275 | 0 |
+| mobile 2 | 100 | 100 | 100 | 100 | 631.2249 | 0 | 0 | 127949 | 11 | 15653 | 9576 | 54275 | 0 |
+| mobile 3 | 100 | 100 | 100 | 100 | 653.54595 | 0 | 0 | 127949 | 11 | 15653 | 9576 | 54275 | 0 |
+| mobile median | 100 | 100 | 100 | 100 | 653.54595 | 0 | 0 | 127949 | 11 | 15653 | 9576 | 54275 | 0 |
+| desktop 1 | 100 | 100 | 100 | 100 | 189.341475 | 0 | 0.000363 | 209449 | 25 | 91667 | 9866 | 54275 | 0 |
+| desktop 2 | 100 | 100 | 100 | 100 | 187.699075 | 0 | 0.000363 | 209449 | 25 | 91667 | 9866 | 54275 | 0 |
+| desktop 3 | 100 | 100 | 100 | 100 | 189.7383 | 0 | 0.000363 | 209449 | 25 | 91667 | 9866 | 54275 | 0 |
+| desktop median | 100 | 100 | 100 | 100 | 189.341475 | 0 | 0.000363 | 209449 | 25 | 91667 | 9866 | 54275 | 0 |
+
+| Width | Run | Peak ms | All renderer tasks over 50 ms | Page observer over 50 ms |
+|---|---:|---:|---|---|
+| 390 | 1 | 52.811 | 52.81 | — |
+| 390 | 2 | 37.001 | — | — |
+| 390 | 3 | 39.359 | — | — |
+| 390 | 4 | 37.156 | — | — |
+| 390 | 5 | 36.573 | — | — |
+| 768 | 1 | 46.643 | — | — |
+| 768 | 2 | 38.592 | — | — |
+| 768 | 3 | 78.744 | 78.74, 68.06, 52.73 | 70, 53 |
+| 768 | 4 | 50.938 | 50.94 | — |
+| 768 | 5 | 66.293 | 66.29 | — |
+| 1440 | 1 | 39.743 | — | — |
+| 1440 | 2 | 45.797 | — | — |
+| 1440 | 3 | 50.649 | 50.65 | — |
+| 1440 | 4 | 42.99 | — | — |
+| 1440 | 5 | 41.752 | — | — |
+
+## Cycle 2 — failed embedded game
+
+Hypothesis: detecting a missing canvas in the frame load handler can explain the failure and give keyboard users a working destination. Target a visible status and focus on the standalone link when the frame loads an unusable document. File: src/project-index.ts. Keep successful game input and audio teardown working across all configurations.
