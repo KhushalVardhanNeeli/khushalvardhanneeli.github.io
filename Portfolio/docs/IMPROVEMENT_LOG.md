@@ -123,3 +123,40 @@ Median TBT was 0 ms mobile and 0 ms desktop. Browser checks recorded 9 cases wit
 ## Cycle 2 — failed embedded game
 
 Hypothesis: detecting a missing canvas in the frame load handler can explain the failure and give keyboard users a working destination. Target a visible status and focus on the standalone link when the frame loads an unusable document. File: src/project-index.ts. Keep successful game input and audio teardown working across all configurations.
+
+### c2 result — reverted
+
+Median TBT was 0 ms mobile and 0 ms desktop. Browser checks recorded 8 cases with warnings. The release requires zero for both. The 412 px heading’s second word was 48 px below the first before the font loaded and 0 px below it afterwards. Browser cases passed/failed: (48, 0). The unchanged baseline had 12 warning cases before landscape retries. See the measured rows below.
+
+Failed frame status and active element: {'focus': 'A', 'status': 'The game could not load here. Try opening the full game.', 'body': 'Close\nLantern Leap.\n\nThe game could not load here. Try opening the full game.\n\nOpen full game ↗', 'frame': False, 'clean': True}.
+
+### c2
+
+| Preset and run | Perf | A11y | BP | SEO | LCP ms | TBT ms | CLS | Transfer B | Requests | JS B | CSS B | Fonts B | Games |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| mobile 1 | 100 | 100 | 100 | 100 | 654.8163 | 0 | 0 | 128014 | 11 | 15740 | 9564 | 54275 | 0 |
+| mobile 2 | 100 | 100 | 100 | 100 | 604.64315 | 0 | 0 | 128014 | 11 | 15740 | 9564 | 54275 | 0 |
+| mobile 3 | 100 | 100 | 100 | 100 | 604.1213 | 0 | 0 | 128014 | 11 | 15740 | 9564 | 54275 | 0 |
+| mobile median | 100 | 100 | 100 | 100 | 604.64315 | 0 | 0 | 128014 | 11 | 15740 | 9564 | 54275 | 0 |
+| desktop 1 | 100 | 100 | 100 | 100 | 190.6301 | 0 | 0.000363 | 209514 | 25 | 91753 | 9855 | 54275 | 0 |
+| desktop 2 | 100 | 100 | 100 | 100 | 188.4174 | 0 | 0.000363 | 209514 | 25 | 91753 | 9855 | 54275 | 0 |
+| desktop 3 | 100 | 100 | 100 | 100 | 189.115375 | 0 | 0.000363 | 209514 | 25 | 91753 | 9855 | 54275 | 0 |
+| desktop median | 100 | 100 | 100 | 100 | 189.115375 | 0 | 0.000363 | 209514 | 25 | 91753 | 9855 | 54275 | 0 |
+
+| Width | Run | Peak ms | All renderer tasks over 50 ms | Page observer over 50 ms |
+|---|---:|---:|---|---|
+| 390 | 1 | 37.238 | — | — |
+| 390 | 2 | 34.821 | — | — |
+| 390 | 3 | 43.458 | — | — |
+| 390 | 4 | 38.683 | — | — |
+| 390 | 5 | 35.022 | — | — |
+| 768 | 1 | 40.085 | — | — |
+| 768 | 2 | 51.33 | 51.33 | — |
+| 768 | 3 | 41.347 | — | — |
+| 768 | 4 | 31.904 | — | — |
+| 768 | 5 | 34.896 | — | — |
+| 1440 | 1 | 37.291 | — | — |
+| 1440 | 2 | 40.175 | — | — |
+| 1440 | 3 | 36.915 | — | — |
+| 1440 | 4 | 54.924 | 54.92 | 54 |
+| 1440 | 5 | 45.632 | — | — |
