@@ -8,7 +8,7 @@ export function setupPageScrollbar(scrollTo:(target:number, immediate?:boolean)=
   const header=document.querySelector('header')!
   const sections=[...document.querySelectorAll<HTMLElement>('[data-section]')]
   const phone=matchMedia('(max-width: 767px)')
-  const names=['Hero','About','Experience','Featured','Work','Contact']
+  const names=['Hero','About','Experience','Games','Work','Contact']
   const buttons=sections.map((section,index)=>{
     const button=document.createElement('button')
     button.className='mono'

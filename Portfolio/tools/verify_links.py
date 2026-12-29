@@ -17,7 +17,7 @@ def audit(page, state):
         destination = urlsplit(urljoin(page.url, href))
         site = urlsplit(page.url)
         external = destination.scheme in ('http', 'https') and (
-            destination.netloc != site.netloc or destination.path == '/endless-runner/' or destination.path.lower().endswith('.pdf')
+            destination.netloc != site.netloc or destination.path == '/bug-hop/' or destination.path.lower().endswith('.pdf')
         )
         target = link.get_attribute('target')
         rel = set((link.get_attribute('rel') or '').lower().split())
@@ -53,10 +53,13 @@ def main():
             page.wait_for_function("document.documentElement.dataset.motion === 'off'")
             assert page.locator('#catalog a').count() > 0, 'Missing Work links'
             errors += audit(page, 'page')
+            assert page.locator('#featured-title').text_content() == 'Bug Hop.'
+            assert page.locator('#catalog [data-id="lantern"]').get_attribute('href') == 'https://khushalvardhanneeli.github.io/bug-hop/'
+            assert page.locator('iframe').count() == 0
             total = int(page.locator('#feature-count').text_content().split('/')[-1])
             for index in range(total):
                 if page.locator('#sky-link').is_visible():
-                    assert index == 0 and page.locator('#sky-link a').get_attribute('href') == 'https://khushalvardhanneeli.github.io/endless-runner/'
+                    assert index == 0 and page.locator('#sky-link a').get_attribute('href') == 'https://khushalvardhanneeli.github.io/bug-hop/'
                 else:
                     page.locator('#open-feature').click()
                     assert page.locator('#project-detail[open] .source-link').count() == 1

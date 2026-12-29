@@ -43,12 +43,27 @@ export function setupProjects(enabled:()=>boolean,selectMotif:(name:FeaturedMoti
       const runner=document.createElement('iframe')
       runner.title=game.title+'. Tap or press Space to start and jump. Hold to jump higher.'
       runner.src=game.url+'?embed=1'
-      runner.addEventListener('load',()=>{
+      const unavailable=()=>{
         if(!detail.open || !runner.isConnected) return
-        runner.contentWindow?.focus()
+        const status=document.createElement('p')
+        status.setAttribute('role','status')
+        status.textContent='The game could not load here. Try opening the full game.'
+        status.style.gridArea='board'
+        runner.replaceWith(status)
+        source.focus({preventScroll:true})
+      }
+      // An aborted navigation can leave the iframe without a load event.
+      const deadline=window.setTimeout(unavailable,15_000)
+      cleanup=()=>clearTimeout(deadline)
+      runner.addEventListener('load',()=>{
+        clearTimeout(deadline)
+        if(!detail.open || !runner.isConnected) return
         // Both Pages sites share an origin. Keys inside a frame do not bubble to the dialog.
         const doc=runner.contentDocument
-        doc?.querySelector('canvas')?.focus({preventScroll:true})
+        const canvas=doc?.querySelector('canvas')
+        if(!canvas) return unavailable()
+        runner.contentWindow?.focus()
+        canvas.focus({preventScroll:true})
         doc?.addEventListener('keydown',event=>{
           if(event.key==='Escape'){event.preventDefault();detail.close()}
           if(event.key==='Tab'){

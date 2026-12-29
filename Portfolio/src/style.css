@@ -1,7 +1,7 @@
 @font-face{font-family:Bricolage;src:url('../assets/bricolage-site.woff2') format('woff2');font-weight:200 800;font-display:swap}
 @font-face{font-family:JetBrains;src:url('../assets/jetbrains-mono-web.woff2') format('woff2');font-display:swap}
 @font-face{font-family:BricolageFallback;src:local(Arial),local('Liberation Sans');font-weight:200 699;size-adjust:101.7%;ascent-override:91.4%;descent-override:26.5%;line-gap-override:0%}
-@font-face{font-family:BricolageFallback;src:local('Arial Bold'),local('Liberation Sans Bold');font-weight:700 900;size-adjust:101.7%;ascent-override:91.4%;descent-override:26.5%;line-gap-override:0%}
+@font-face{font-family:BricolageFallback;src:local('Arial Bold'),local('Liberation Sans Bold');font-weight:700 900;size-adjust:92%;ascent-override:101%;descent-override:29.3%;line-gap-override:0%}
 @font-face{font-family:JetBrainsFallback;src:local('Courier New'),local('Liberation Mono');ascent-override:102%;descent-override:30%;line-gap-override:0%}
 :root{
   --display-font:Bricolage,BricolageFallback,sans-serif;
