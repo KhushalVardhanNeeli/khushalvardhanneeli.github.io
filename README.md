@@ -2,7 +2,7 @@
 
 [Visit my portfolio](https://khushalvardhanneeli.github.io/)
 
-My portfolio brings together my projects and internship work. In Games, you can play Bug Hop or try crossing the board from our [Hazard Grid team project](https://github.com/KhushalVardhanNeeli/hazard-grid-pathfinding#credits).
+My portfolio brings together my projects and internship work. In Games, you can play Bug Hop or try crossing the board from our [Hazard Grid team project](https://github.com/KhushalVardhanNeeli/Hazard_Grid_Pathfinding#credits).
 
 ## How the games fit together
 
