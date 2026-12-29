@@ -128,7 +128,7 @@ Hypothesis: detecting a missing canvas in the frame load handler can explain the
 
 Median TBT was 0 ms mobile and 0 ms desktop. Browser checks recorded 8 cases with warnings. The release requires zero for both. The 412 px heading’s second word was 48 px below the first before the font loaded and 0 px below it afterwards. Browser cases passed/failed: (48, 0). The unchanged baseline had 12 warning cases before landscape retries. See the measured rows below.
 
-Failed frame status and active element: {'focus': 'A', 'status': 'The game could not load here. Try opening the full game.', 'body': 'Close\nLantern Leap.\n\nThe game could not load here. Try opening the full game.\n\nOpen full game ↗', 'frame': False, 'clean': True}.
+Failed frame status and active element: {'focus': 'A', 'status': 'The game could not load here. Try opening the full game.', 'body': 'Close\nBug Hop.\n\nThe game could not load here. Try opening the full game.\n\nOpen full game ↗', 'frame': False, 'clean': True}.
 
 ### c2
 

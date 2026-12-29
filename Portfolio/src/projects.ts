@@ -70,11 +70,11 @@ export const projects:Project[]=[
 
    repo:github+'nifty100-analytics',thumbnail:'nifty',caption:'ABB’s total assets from December 2012 to March 2024, using its balance sheets.'},
 
-  {id:'lantern',title:'Lantern Leap',year:2026,tags:['Game','Interactive'],
-   sentence:'Run through an alpine forest as a glass lantern. Hold a jump to catch a firefly above the lava.',
+  {id:'lantern',title:'Bug Hop',year:2026,tags:['Game','Interactive'],
+   sentence:'Run through an alpine forest. Hold a jump to catch a firefly above the lava.',
    credit:'Built with JavaScript and HTML5 Canvas.',
-   repo:'https://khushalvardhanneeli.github.io/endless-runner/',thumbnail:'sky-run',alternate:'sky-title',
-   caption:'A lantern jumps over lava as a firefly comes into view.'}
+   repo:'https://khushalvardhanneeli.github.io/bug-hop/',thumbnail:'sky-run',alternate:'sky-title',
+   caption:'Bug Hop title screen with a glowing bug on a forest trail.'}
 
 ]
 
@@ -89,12 +89,12 @@ export type FeaturedGame = Pick<Project, 'title' | 'sentence' | 'credit'> & {
 
 export const featuredGames: FeaturedGame[] = [
   {
-    title: 'Lantern Leap',
-    sentence: 'Leap over lava, catch glowing fireflies and skim past low flyers as a little glass lantern races through an alpine sunset.',
+    title: 'Bug Hop',
+    sentence: 'Jump over lava and duck under low flyers. How many fireflies can you catch along the way?',
     tags: ['Game', 'Interactive', 'Pixel art', 'Canvas', 'JavaScript'],
     credit: '',
-    url: 'https://khushalvardhanneeli.github.io/endless-runner/',
-    feature: {front:'sky-run', back:'sky-title', legend:'Title screen / Gameplay', motif:'sky'},
+    url: 'https://khushalvardhanneeli.github.io/bug-hop/',
+    feature: {front:'sky-run', back:'sky-title', legend:'Alpine forest / Title screen', motif:'sky'},
   },
   {
     title: 'Hazard Grid',
@@ -106,6 +106,6 @@ export const featuredGames: FeaturedGame[] = [
 ]
 export const featuredDescription = (game: FeaturedGame) => [game.sentence, game.credit].filter(Boolean).join(' ')
 export const featuredAlt = (game: FeaturedGame) => game.feature.motif === 'sky'
-  ? [game.title + ' title screen', game.title + ' gameplay with a glass lantern jumping over lava']
+  ? [game.title + ' title screen', game.title + ' title screen with a glowing bug beneath snowy peaks']
   : ['Hazard Grid with walls, water and volcanoes', 'A route across Hazard Grid from the top left to the bottom right']
 export const projectAction = (game: FeaturedGame) => game.feature.motif === 'sky' ? 'Play' : 'Play the grid'
