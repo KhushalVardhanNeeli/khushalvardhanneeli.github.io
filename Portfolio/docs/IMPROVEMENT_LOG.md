@@ -160,3 +160,84 @@ Failed frame status and active element: {'focus': 'A', 'status': 'The game could
 | 1440 | 3 | 36.915 | — | — |
 | 1440 | 4 | 54.924 | 54.92 | 54 |
 | 1440 | 5 | 45.632 | — | — |
+
+## Resumed optimisation loop, 29 December 2026
+
+The release tree was clean at 747e929. Four local documentation commits followed public main 3983d87. The earlier warning gate rejected both fixes for messages already present in Firefox. This run compares warning text and origin against the baseline. A new warning or error still blocks release.
+
+### Live before, mobile Lighthouse 13.9.1
+
+
+| Preset and run | Perf | A11y | BP | SEO | LCP ms | TBT ms | CLS | Transfer B | Requests | JS B | CSS B | Fonts B | Games |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| mobile 1 | 99 | 100 | 100 | 100 | 1178.434 | 12 | 0.039319 | 128598 | 11 | 15765 | 9671 | 54406 | 0 |
+| mobile 2 | 100 | 100 | 100 | 100 | 784.855 | 42 | 0 | 128563 | 11 | 15804 | 9668 | 54404 | 0 |
+| mobile 3 | 100 | 100 | 100 | 100 | 787.509 | 0 | 0 | 128564 | 11 | 15852 | 9668 | 54208 | 0 |
+| mobile median | 100 | 100 | 100 | 100 | 787.509 | 12 | 0 | 128564 | 11 | 15804 | 9668 | 54404 | 0 |
+
+
+### 1. Hero fallback kept in 360af8d
+
+Changed only the bold fallback in src/style.css and src/phone-critical.css. With Bricolage delayed 550 ms at 412 px, the recorded baseline had a 48 px word drop and 0.03303 CLS. The new drop is 0 px before and after loading. CLS was zero at both 390 and 412. The small shifts at 768 and 1440 (0.00043 and 0.00014) came from the clock. The settled name and timing are unchanged. Browsers ignoring font metric overrides retain the local font.
+
+### 2. Failed frame recovery kept in a56427d
+
+In src/project-index.ts an empty document previously kept focus in the frame with no message. The only new copy is “The game could not load here. Try opening the full game.” The frame is removed and Open full game receives focus. Closing during a pending load returned focus to Play. Handling load alone missed aborted requests in Firefox and WebKit, so the dialog also recovers after 15 seconds without a load event. Loading or closing clears the timer. Empty and aborted frames recovered in all three engines at 390 px.
+
+### 3. Name, introduction and social metadata
+
+No edit. In Chromium at 412 px with 4× CPU and a slow 4G profile, the rendered page had one visible h1 and one visible introduction with JavaScript enabled and disabled. Without scripts the DOM contains two h1 elements because noscript supplies the visible one and hides the normal hero. Removing that fallback would lose the accessible heading. Title and description matched their Open Graph and Twitter equivalents. The social image and alt attributes matched across previews and the image measured 1200 × 630.
+
+### 4. Experience and Work
+
+No edit. In all three engines at 390 px, #projects landed on Work and the hash cleared. The sole Experience chip focused and highlighted funds without changing the URL.
+
+### 5. Hero to Contact at 4× CPU
+
+No navigation edit. Five runs per width on each local production build, served with gzip. The old build exceeded 50 ms twice. The candidate stayed below 50 ms on all 15 runs. This does not establish a speedup from either fix.
+
+#### Local 3983d87 application code
+
+| Width | Run | Peak ms | All renderer tasks over 50 ms | Page observer over 50 ms |
+|---|---:|---:|---|---|
+| 390 | 1 | 31.439 | — | — |
+| 390 | 2 | 33.494 | — | — |
+| 390 | 3 | 39.319 | — | — |
+| 390 | 4 | 31.967 | — | — |
+| 390 | 5 | 36.929 | — | — |
+| 768 | 1 | 25.751 | — | — |
+| 768 | 2 | 27.974 | — | — |
+| 768 | 3 | 55.827 | 55.83 | 55 |
+| 768 | 4 | 42.102 | — | — |
+| 768 | 5 | 30.584 | — | — |
+| 1440 | 1 | 28.305 | — | — |
+| 1440 | 2 | 33.239 | — | — |
+| 1440 | 3 | 30.171 | — | — |
+| 1440 | 4 | 50.282 | 50.28 | — |
+| 1440 | 5 | 39.215 | — | — |
+
+#### Local a56427d
+
+| Width | Run | Peak ms | All renderer tasks over 50 ms | Page observer over 50 ms |
+|---|---:|---:|---|---|
+| 390 | 1 | 36.976 | — | — |
+| 390 | 2 | 27.362 | — | — |
+| 390 | 3 | 31.622 | — | — |
+| 390 | 4 | 36.193 | — | — |
+| 390 | 5 | 36.756 | — | — |
+| 768 | 1 | 49.81 | — | — |
+| 768 | 2 | 32.787 | — | — |
+| 768 | 3 | 32.884 | — | — |
+| 768 | 4 | 25.894 | — | — |
+| 768 | 5 | 29.076 | — | — |
+| 1440 | 1 | 26.692 | — | — |
+| 1440 | 2 | 29.164 | — | — |
+| 1440 | 3 | 27.868 | — | — |
+| 1440 | 4 | 29.05 | — | — |
+| 1440 | 5 | 25.744 | — | — |
+
+### Release checks
+
+The production build passed. All 48 local Playwright combinations passed across Chromium, Firefox and WebKit at 390, 768, 1440 and 844 px landscape in light and dark with motion on and off. Both overlays, keyboard and touch, focus, About, Work filters and views, clean URLs and zero runner requests before Play were checked. 9 cases reported only known Firefox messages. With no frame polling Firefox also logged early layout in the embed. It was silent standalone.
+
+Across 15 Chromium opens per build, all 15 audio contexts closed and each close left one document, 837 nodes and 173 listeners. After warmup the final collected heaps measured 3,408,296 B before and 3,409,260 B after. The recovery code adds 110 B to the gzip-compressed project module. Raw evidence is local under screenshots/quality-loop/resumeBefore and resume. Post-deploy figures belong in the release report because this is a single push. Physical Android and iOS remain unverified.

@@ -19,3 +19,9 @@ Use three cold Lighthouse runs per preset. The December 2026 baseline scored 100
 At 412 px, delaying the display font exposed a hero word changing lines. Capture the word positions as well as CLS. For navigation, capture all 4× CPU tasks over 50 ms across consecutive runs. The browser’s renderer trace and the page Long Tasks observer measure different intervals.
 
 Record Firefox warnings alongside interactions even when the controls pass. Verify audio destruction and focus return, and test a loaded frame with no canvas. Consult `docs/IMPROVEMENT_LOG.md` before repeating either rejected experiment.
+
+## 17. Quality budgets and lessons learned
+
+- On 29 December 2026 the delayed-font test recorded zero CLS at 390 and 412 px with the adjusted bold fallback. Check word positions before and after font load. The clock can still shift separately.
+- Test both empty documents and aborted game requests. Firefox and WebKit left an aborted frame without a load event. The 15-second fallback recovered focus in both. Also test Close before load.
+- Compare Firefox warnings by message and source against the baseline in docs/IMPROVEMENT_LOG.md. Existing game layout and page scroll-linked warnings do not block release. Investigate new messages.
