@@ -34,41 +34,41 @@ export const projects:Project[]=[
 
    credit:'Team project for CS F407.',
 
-   repo:github+'hazard-grid-pathfinding',thumbnail:'hazard-route',alternate:'hazard-board',
+   repo:github+'Hazard_Grid_Pathfinding',thumbnail:'hazard-route',alternate:'hazard-board',
 
    caption:'The recorded route across the 10 × 10 board, with updated terrain colours.'},
 
-  {id:'mapping',title:'Drone landing-zone mapping',year:2026,tags:['Vision','Robotics','Academics'],
+  {id:'mapping',title:'Drone Landing Zone Mapping',year:2026,tags:['Vision','Robotics','Academics'],
 
    sentence:'Maps terrain and depth to find a safe spot for a package near a target pixel.',
 
    credit:'Team project for CS F407.',
 
-   repo:github+'drone-landing-zone-mapping',thumbnail:'mapping',caption:'Testing which way the package fits on safe ground.'},
+   repo:github+'Drone_Landing_Zone_Mapping',thumbnail:'mapping',caption:'Testing which way the package fits on safe ground.'},
 
-  {id:'evaluator',title:'Drone landing-zone evaluator',year:2026,tags:['Vision','Robotics','Academics'],
+  {id:'evaluator',title:'Drone Landing Zone Evaluator',year:2026,tags:['Vision','Robotics','Academics'],
 
    sentence:'Ranks landing spots in an aerial photo by distance and ground roughness, with terrain penalties set for each mission.',
 
    credit:'CS F407 Artificial Intelligence, Assignment II.',
 
-   repo:github+'drone-landing-zone-evaluator',thumbnail:'evaluator-analysis',alternate:'evaluator',caption:'Terrain, depth and possible landing spots in the same aerial photo.'},
+   repo:github+'Drone_Landing_Zone_Evaluator',thumbnail:'evaluator-analysis',alternate:'evaluator',caption:'Terrain, depth and possible landing spots in the same aerial photo.'},
 
-  {id:'funds',title:'Mutual fund analytics',year:2026,tags:['Finance','Simulation'],
+  {id:'funds',title:'Mutual Fund Analytics',year:2026,tags:['Finance','Simulation'],
 
    sentence:'See what each mutual fund holds and compare its returns and risk with other funds.',
 
    credit:'Bluestock analytics capstone.',
 
-   repo:github+'mutual-fund-analytics',thumbnail:'funds',alternate:'fund-nav',caption:'The efficient frontier shows how expected returns vary with portfolio risk.'},
+   repo:github+'Mutual_Fund_Analytics',thumbnail:'funds',alternate:'fund-nav',caption:'The efficient frontier shows how expected returns vary with portfolio risk.'},
 
-  {id:'nifty',title:'Nifty 100 analytics',year:2026,tags:['Finance'],
+  {id:'nifty',title:'Nifty 100 Analytics',year:2026,tags:['Finance'],
 
    sentence:'Compare financial ratios for Nifty 100 companies in the same sector using a dashboard or Python API.',
 
    credit:'Financial analytics toolkit.',
 
-   repo:github+'nifty100-analytics',thumbnail:'nifty',caption:'ABB’s total assets from December 2012 to March 2024, using its balance sheets.'},
+   repo:github+'Nifty_100_Analytics',thumbnail:'nifty',caption:'ABB’s total assets from December 2012 to March 2024, using its balance sheets.'},
 
   {id:'lantern',title:'Bug Hop',year:2026,tags:['Game','Interactive'],
    sentence:'Run through an alpine forest. Hold a jump to catch a firefly above the lava.',
@@ -100,7 +100,7 @@ export const featuredGames: FeaturedGame[] = [
     title: 'Hazard Grid',
     sentence: 'Can you cross the grid in fewer turns? A jump takes you farther but costs more time.',
     credit: 'Team project for CS F407.',
-    url: github+'hazard-grid-pathfinding',
+    url: github+'Hazard_Grid_Pathfinding',
     feature: {front:'hazard-route', back:'hazard-board', legend:'Starting board / Sample route', motif:'hazard'},
   },
 ]
