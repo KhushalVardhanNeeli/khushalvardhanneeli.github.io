@@ -108,6 +108,24 @@ async function startPhone() {
     applyMotion()
   },{singleImage:phone})
 
+  const games = document.getElementById('featured')!
+  let start: Touch | undefined
+  games.addEventListener('touchstart', event => {
+    start = event.touches.length === 1 && !(event.target as Element).closest('button,a')
+      ? event.touches[0] : undefined
+  }, {passive:true})
+  games.addEventListener('touchcancel', () => { start = undefined })
+  games.addEventListener('touchend', event => {
+    const from = start
+    start = undefined
+    if (!from || event.touches.length) return
+    const end = event.changedTouches[0]
+    const dx = end.clientX - from.clientX
+    if (Math.abs(dx) >= 44 && Math.abs(dx) > 2 * Math.abs(end.clientY - from.clientY)) {
+      document.getElementById(dx < 0 ? 'feature-next' : 'feature-prev')!.click()
+    }
+  }, {passive:true})
+
   const portrait = document.querySelector<HTMLImageElement>('.about-portrait')!
   recoverImage(portrait)
   setImage(portrait,'about-portrait',640)

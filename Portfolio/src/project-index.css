@@ -189,3 +189,19 @@ dialog.game-overlay{
 .sky-overlay #detail-title{font-size:clamp(26px,5dvh,42px);justify-self:start}
 .sky-overlay iframe{grid-area:board;border:0;aspect-ratio:16/9;width:min(100%,(100dvh - 132px)*16/9,1152px)}
 .sky-overlay .source-link{display:flex;align-items:center;min-height:44px}
+
+@media (hover:none), (pointer:coarse){
+  .featured{touch-action:pan-y pinch-zoom}
+  #views button,.game-overlay .play-controls button,.game-overlay #detail-close{
+    min-width:44px;min-height:44px;
+  }
+  .game-overlay .source-link{display:flex;align-items:center;min-height:44px}
+  .game-overlay[open]{
+    --safe-top:max(12px,env(safe-area-inset-top,0px));
+    --safe-bottom:max(12px,env(safe-area-inset-bottom,0px));
+    padding-top:var(--safe-top);
+    padding-bottom:var(--safe-bottom);
+    padding-inline:max(16px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+  }
+  .sky-overlay iframe{max-width:calc((100dvh - 104px - var(--safe-top) - var(--safe-bottom))*16/9)}
+}
