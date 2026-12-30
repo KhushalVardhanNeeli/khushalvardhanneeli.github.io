@@ -595,10 +595,9 @@ Keep this section short. Update it with verified facts only.
   Read it first and never retry a rejected experiment without a new reason.
 
 ### Verified findings
-- Mobile Lighthouse: the public site scored 86 performance (median blocking
-  time 15.5 ms) while the local build scored 92 (336 ms blocking time). After
-  the optimisation loop the live site measured 100 performance. Treat local
-  and public numbers as separate series.
+- 30 December 2026 · Live mobile baseline at f5f563a, median of three runs.
+  Performance 100, LCP 979 ms, TBT 3.5 ms, CLS 0 and 129,830 bytes.
+  Keep local and public measurements separate.
 - The hero heading shift (CLS about 0.039) came from the fallback font wrapping
   "Vardhan" onto a second line at 412 px. The fallback-font fix is kept. The
   line jump is gone, a tiny horizontal shift of about 0.0005 remains live.
@@ -610,8 +609,13 @@ Keep this section short. Update it with verified facts only.
   before blaming the portfolio.
 - The 4x CPU long-task numbers vary a lot between runs (33 to 194 ms). Judge a
   change by repeated runs against the old build, never by one run.
-- Known, not yet checked: a green background at the Games-to-Work boundary in
-  landscape. Reproduce it first, and say whether it is a bug or intended.
+- 30 December 2026 · At 844 × 390 the green boundary follows the intended
+  scroll threshold in src/phone-sections.ts. Scrolling down switched from
+  Games green to Work obsidian as Work crossed 65% of the viewport height.
+- 30 December 2026 · At 360 px all four nav links fit with 16 px between
+  labels. Chromium hit testing found at least 44 × 44 px per header control.
+- 30 December 2026 · Chromium exposes one full-name heading when the
+  animated word spans are aria-hidden and the h1 retains its label.
 
 ### Recorded checks and release results
 
@@ -628,9 +632,6 @@ measurement at 412 px went from 0.033029 to 0.000453 CLS.
 - Test both empty documents and aborted game requests. Firefox and WebKit left an aborted frame without a load event. The 15-second fallback recovered focus in both. Also test Close before load.
 - Compare Firefox warnings by message and source against the baseline in docs/IMPROVEMENT_LOG.md. Existing game layout and page scroll-linked warnings do not block release. Investigate new messages.
 
-- The 844 × 390 reduced-motion check reproduced the green boundary in both
-  themes on the old and new builds. This supersedes the unchecked status above. The cause and
-  design review remain open. See the local release report for 06b2e49.
 - The Bug Hop release (bf8e937) passed 48 browser cases. Its live mobile
   Lighthouse median was 100 performance, 808 ms LCP, 0 ms TBT and 0.000578 CLS.
   The first load transferred 129,936 bytes in 11 requests.
@@ -677,15 +678,14 @@ done. Codex may do an item only when the goal says so and names the item.
 - [ ] LinkedIn: add https://khushalvardhanneeli.github.io/ to the Contact info
       website field and the Featured section. Owner only, it is behind a login.
 - [ ] Instagram: put the site in the bio link. Owner only.
-- [ ] GitHub profile: add the site to the profile's website field and, if a
-      profile README repo exists, link the site and the game there. Owner by
-      hand, or Codex with explicit authorisation in the goal.
-- [ ] GitHub repo About box for `khushalvardhanneeli.github.io`: website,
-      one-line description and topics (for example `portfolio`, `javascript`).
-      This is a GitHub setting, so it needs explicit authorisation.
-- [ ] GitHub repo About box for `bug-hop`: website is the live game URL, a
-      one-line description and topics (`game`, `pixel-art`, `canvas`,
-      `javascript`). Same rule as above.
+- [x] GitHub profile website and profile README link to the portfolio.
+- [ ] GitHub profile README still needs the Bug Hop link. Owner by hand,
+      or Codex with explicit authorisation in the goal.
+- [x] GitHub repo About box for `khushalvardhanneeli.github.io` has the live
+      URL, description and topics.
+- [x] GitHub repo About box for `bug-hop` has the live game URL and description.
+- [ ] Bug Hop topics include `javascript`. Adding `game`, `pixel-art` and
+      `canvas` needs explicit authorisation.
 - [ ] Résumé (Core and IT editions): add the portfolio URL to the header. Needs
       the source files. If Codex does it, it uses only the existing text and
       layout and keeps the file name. The site's résumé link must then point to

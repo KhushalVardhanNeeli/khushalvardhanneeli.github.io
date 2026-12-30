@@ -241,3 +241,29 @@ No navigation edit. Five runs per width on each local production build, served w
 The production build passed. All 48 local Playwright combinations passed across Chromium, Firefox and WebKit at 390, 768, 1440 and 844 px landscape in light and dark with motion on and off. Both overlays, keyboard and touch, focus, About, Work filters and views, clean URLs and zero runner requests before Play were checked. 9 cases reported only known Firefox messages. With no frame polling Firefox also logged early layout in the embed. It was silent standalone.
 
 Across 15 Chromium opens per build, all 15 audio contexts closed and each close left one document, 837 nodes and 173 listeners. After warmup the final collected heaps measured 3,408,296 B before and 3,409,260 B after. The recovery code adds 110 B to the gzip-compressed project module. Raw evidence is local under screenshots/quality-loop/resumeBefore and resume. Post-deploy figures belong in the release report because this is a single push. Physical Android and iOS remain unverified.
+
+## 30 December 2026 · Mobile and desktop audit
+
+### Live before · f5f563a
+
+Three cold mobile Lighthouse 13.9.1 runs at https://khushalvardhanneeli.github.io/. Transfer includes headers. All three runs scored 100 for accessibility, best practices and SEO. Each made 11 HTTP requests, none for either game runtime.
+
+| Run | Performance | LCP (ms) | TBT (ms) | CLS | Transfer (bytes) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 100 | 1230.706 | 3.5 | 0 | 129830 |
+| 2 | 100 | 888.95 | 0 | 0.000542 | 129796 |
+| 3 | 100 | 979 | 3.5 | 0 | 129985 |
+| Median | 100 | 979 | 3.5 | 0 | 129830 |
+
+The measured Lighthouse targets passed. A navigation run does not establish field INP. No performance experiments were opened. Live results after the single push go in the release report.
+
+### Checks and fixes
+
+- Five GitHub project URLs returned 301 then 200. Use the final repository names directly in Work and the Hazard Grid overlay. LinkedIn returned 999 and remains unverified.
+- The h1 already had the full name as its accessible label. Chromium also exposed a second reading of the letters. Hiding the animated word spans from assistive technology leaves one heading named “Khushal Vardhan Neeli”. The HTML text still joins into the name with its final full stop.
+- Experience was hidden on phones. All four links now fit at 360 px with 16 px between labels. Hit testing measured at least 44 × 44 px per header control. Work view buttons went from 38 to 44 px high and Hazard Grid controls from 42 to 44 px.
+- Touch swipes previously left Games on the same card. Both directions now work at 360, 390, 768 and 844 × 390. Restricting native panning to the vertical axis over Games keeps a horizontal swipe from navigating back. Pinch zoom remains enabled.
+- At 844 × 390 both overlays cleared simulated 44 px side insets and a 24 px bottom inset. Both trapped keyboard focus and returned it on Escape. Physical phones remain unverified.
+- Six settled 1440 × 900 Chromium captures with reduced motion and the clock fixed matched the live baseline pixel for pixel. The local evidence is under screenshots/audit30.
+- All 48 final production-build cases passed in Chromium, Firefox and WebKit across two themes and both motion settings. Earlier runs encountered intermittent embed connection failures. Only the baseline Firefox warnings appeared on the final run. All 83 link checks passed, including dialogs, the script-free fallback and 404.
+- The heading label works independently of the animated spans. The carousel retains buttons when touch events are unavailable. Existing overlay padding remains the fallback for unsupported safe-area rules.
