@@ -194,5 +194,3 @@ nav a{white-space:nowrap}
   header{flex-wrap:wrap;row-gap:0}
   header nav{margin-left:auto}
 }
-
-@media(max-width:767px){nav a[href="#experience"]{display:none}}

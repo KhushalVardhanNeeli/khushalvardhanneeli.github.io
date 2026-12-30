@@ -13,7 +13,12 @@
 [data-phone] .route-agent::before{left:-8px}
 
 [data-phone] header nav{gap:16px}
-[data-phone] header nav a[href="#experience"]{display:none}
+@media(max-width:399px){
+  header{padding-inline:8px;column-gap:2px}
+  header .mark{font-size:1.5rem}
+  header nav a{font-size:13px}
+  header #theme{margin-left:-8px}
+}
 [data-phone] header nav a::before{inset-inline-start:-10px}
 [data-phone] .featured{grid-template-columns:1fr}
 [data-phone] .feature-frames{width:min(100%,520px);padding:0}

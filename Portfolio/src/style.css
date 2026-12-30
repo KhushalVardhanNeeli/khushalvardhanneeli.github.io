@@ -199,9 +199,9 @@ html[data-theme-reveal]::view-transition{pointer-events:none}
 
 @media (hover:none), (pointer:coarse){
   button:active,a:active{outline:2px solid currentColor;outline-offset:2px}
-  #theme,.feature-picker button,#views button,#filters button,.game-overlay .play-controls button{
+  #theme,.feature-picker button,#filters button,header .mark{
     min-width:44px;min-height:44px;
   }
   header nav a{min-height:44px;display:inline-flex;align-items:center}
-  header nav a::after{content:"";position:absolute;inset:0 -6px}
+  header nav a::after{content:"";position:absolute;inset:0 min(0px,50% - 22px)}
 }
